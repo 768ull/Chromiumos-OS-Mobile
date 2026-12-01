@@ -240,7 +240,7 @@ public class MainActivity extends Activity {
         for (ResolveInfo info : launchableApps) {
             String label = info.loadLabel(packageManager).toString();
             if (!needle.isEmpty() && !label.toLowerCase(Locale.ROOT).contains(needle)) continue;
-            appGrid.addView(createAppTile(info, label));
+            createAppTile(info, label);
             shown++;
         }
         if (shown == 0) {
