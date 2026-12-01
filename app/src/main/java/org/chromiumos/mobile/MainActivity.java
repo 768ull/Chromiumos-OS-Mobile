@@ -1,19 +1,23 @@
 package org.chromiumos.mobile;
 
 import android.app.Activity;
+import android.app.SearchManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.SearchManager;
 import android.provider.Settings;
 import android.view.Gravity;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -36,16 +40,20 @@ public class MainActivity extends Activity {
     private static final int TEXT = Color.rgb(239, 244, 252);
     private static final int MUTED = Color.rgb(171, 188, 211);
     private static final int ACCENT = Color.rgb(138, 180, 248);
+    private static final String TERMINAL_ACTION = "chromiumos.mobile.OPEN_TERMINAL";
 
     private final List<ResolveInfo> launchableApps = new ArrayList<>();
     private GridLayout appGrid;
     private EditText searchField;
     private PackageManager packageManager;
+    private boolean tabletMode;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         packageManager = getPackageManager();
+        Configuration config = getResources().getConfiguration();
+        tabletMode = config.smallestScreenWidthDp >= 600 || config.screenWidthDp >= 700;
         loadLaunchableApps();
         buildDesktop();
         enableImmersiveMode();
@@ -59,21 +67,21 @@ public class MainActivity extends Activity {
 
     private void enableImmersiveMode() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            getWindow().getInsetsController().hide(
-                android.view.WindowInsets.Type.statusBars()
-                    | android.view.WindowInsets.Type.navigationBars()
-            );
-            getWindow().getInsetsController().setSystemBarsBehavior(
-                android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            );
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                controller.setSystemBarsBehavior(
+                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                );
+            }
         } else {
             getWindow().getDecorView().setSystemUiVisibility(
-                android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
-                    | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                    | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                    | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                    | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                    | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             );
         }
     }
@@ -92,14 +100,27 @@ public class MainActivity extends Activity {
     }
 
     private void buildDesktop() {
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(BG);
+
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(BG);
 
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(20), dp(18), dp(20), dp(28));
-        scroll.addView(page);
+        int sidePadding = tabletMode ? 32 : 20;
+        page.setPadding(dp(sidePadding), dp(tabletMode ? 28 : 18),
+            dp(sidePadding), dp(32));
+
+        int pageWidth = tabletMode ? dp(980) : FrameLayout.LayoutParams.MATCH_PARENT;
+        FrameLayout.LayoutParams pageParams = new FrameLayout.LayoutParams(
+            pageWidth, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL
+        );
+        scroll.addView(page, pageParams);
+        root.addView(scroll, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ));
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -112,33 +133,38 @@ public class MainActivity extends Activity {
         logo.setTypeface(Typeface.DEFAULT_BOLD);
         logo.setGravity(Gravity.CENTER);
         logo.setBackground(roundRect(ACCENT, 18));
-        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(dp(44), dp(44));
-        header.addView(logo, logoParams);
+        header.addView(logo, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
         LinearLayout brandColumn = new LinearLayout(this);
         brandColumn.setOrientation(LinearLayout.VERTICAL);
         brandColumn.setPadding(dp(12), 0, 0, 0);
-        TextView brand = text("ChromiumOS Mobile", 18, TEXT, true);
-        TextView subtitle = text("Ambiente Android com interface de desktop", 11, MUTED, false);
-        brandColumn.addView(brand);
-        brandColumn.addView(subtitle);
+        brandColumn.addView(text("ChromiumOS Mobile", 18, TEXT, true));
+        brandColumn.addView(text(
+            tabletMode ? "Área de trabalho otimizada para toque" : "Área de trabalho Android",
+            11, MUTED, false
+        ));
         header.addView(brandColumn, new LinearLayout.LayoutParams(0, -2, 1));
 
-        TextView androidLabel = text("ANDROID", 10, ACCENT, true);
-        androidLabel.setPadding(dp(10), dp(7), dp(10), dp(7));
-        androidLabel.setBackground(roundRect(PANEL_ALT, 22));
-        header.addView(androidLabel);
+        TextView modeLabel = text(tabletMode ? "MODO TABLET" : "ANDROID", 10, ACCENT, true);
+        modeLabel.setPadding(dp(11), dp(8), dp(11), dp(8));
+        modeLabel.setBackground(roundRect(PANEL_ALT, 22));
+        header.addView(modeLabel);
         page.addView(header);
 
-        TextView welcome = text("Seu telefone, em uma nova área de trabalho.", 23, TEXT, true);
-        welcome.setPadding(0, dp(28), 0, dp(6));
+        TextView welcome = text(
+            tabletMode ? "Seu telefone em uma área de trabalho de toque."
+                : "Seu telefone, em uma nova área de trabalho.",
+            tabletMode ? 30 : 23, TEXT, true
+        );
+        welcome.setPadding(0, dp(tabletMode ? 34 : 28), 0, dp(7));
         page.addView(welcome);
 
-        TextView explanation = text(
-            "Toque nos atalhos para abrir recursos do Android ou pesquise um aplicativo instalado.",
+        page.addView(text(
+            tabletMode
+                ? "Modo tablet ativado automaticamente: botões maiores, mais colunas e navegação por toque."
+                : "Toque nos atalhos para abrir recursos do Android ou pesquise um aplicativo instalado.",
             13, MUTED, false
-        );
-        page.addView(explanation);
+        ));
 
         searchField = new EditText(this);
         searchField.setSingleLine(true);
@@ -148,11 +174,11 @@ public class MainActivity extends Activity {
         searchField.setTextSize(15);
         searchField.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         searchField.setPadding(dp(16), dp(12), dp(16), dp(12));
-        searchField.setBackground(roundRect(PANEL, 18));
+        searchField.setBackground(roundRect(PANEL, 20));
         LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(54)
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(58)
         );
-        searchParams.setMargins(0, dp(20), 0, dp(22));
+        searchParams.setMargins(0, dp(20), 0, dp(24));
         page.addView(searchField, searchParams);
         searchField.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
@@ -163,9 +189,9 @@ public class MainActivity extends Activity {
             return false;
         });
 
-        page.addView(sectionTitle("Controles rápidos"));
+        page.addView(sectionTitle("Controles e ferramentas"));
         GridLayout controls = new GridLayout(this);
-        controls.setColumnCount(2);
+        controls.setColumnCount(tabletMode ? 3 : 2);
         controls.setUseDefaultMargins(false);
         addQuickControl(controls, "Wi-Fi", "Conexões sem fio", Settings.ACTION_WIFI_SETTINGS);
         addQuickControl(controls, "Bluetooth", "Dispositivos próximos", Settings.ACTION_BLUETOOTH_SETTINGS);
@@ -173,27 +199,29 @@ public class MainActivity extends Activity {
         addQuickControl(controls, "Tela", "Brilho e visualização", Settings.ACTION_DISPLAY_SETTINGS);
         addQuickControl(controls, "Configurações", "Ajustes do Android", Settings.ACTION_SETTINGS);
         addQuickControl(controls, "Armazenamento", "Espaço e arquivos", Settings.ACTION_INTERNAL_STORAGE_SETTINGS);
+        addQuickControl(controls, "Terminal Linux", "Shell Android sobre o kernel Linux", TERMINAL_ACTION);
         page.addView(controls);
 
         LinearLayout appHeader = new LinearLayout(this);
         appHeader.setGravity(Gravity.CENTER_VERTICAL);
-        appHeader.setPadding(0, dp(26), 0, dp(12));
-        TextView appsTitle = sectionTitle("Aplicativos do telefone");
-        appHeader.addView(appsTitle, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView count = text(launchableApps.size() + " encontrados", 11, MUTED, false);
-        appHeader.addView(count);
+        appHeader.setPadding(0, dp(28), 0, dp(12));
+        appHeader.addView(sectionTitle("Aplicativos do telefone"),
+            new LinearLayout.LayoutParams(0, -2, 1));
+        appHeader.addView(text(launchableApps.size() + " encontrados", 11, MUTED, false));
         page.addView(appHeader);
 
         appGrid = new GridLayout(this);
-        appGrid.setColumnCount(3);
+        appGrid.setColumnCount(tabletMode ? 6 : 3);
+        appGrid.setUseDefaultMargins(false);
         page.addView(appGrid);
         renderApps("");
 
         TextView footer = text(
-            "ChromiumOS Mobile é um aplicativo Android. O Android continua sendo o sistema que controla o hardware, os drivers e as permissões.",
+            "O Android continua controlando o kernel, os drivers do fabricante e o hardware. " +
+                "O ChromiumOS Mobile fornece a interface e acessa os recursos pelas APIs Android.",
             11, MUTED, false
         );
-        footer.setPadding(0, dp(26), 0, 0);
+        footer.setPadding(0, dp(28), 0, 0);
         page.addView(footer);
 
         searchField.addTextChangedListener(new android.text.TextWatcher() {
@@ -204,22 +232,23 @@ public class MainActivity extends Activity {
             @Override public void afterTextChanged(android.text.Editable editable) { }
         });
 
-        setContentView(scroll);
+        setContentView(root);
     }
 
     private void addQuickControl(GridLayout grid, String title, String detail, String action) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(14), dp(13), dp(14), dp(13));
-        card.setBackground(roundRect(PANEL, 16));
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        card.setMinimumHeight(dp(tabletMode ? 104 : 88));
+        card.setBackground(roundRect(PANEL, 18));
         card.setClickable(true);
         card.setFocusable(true);
         card.setContentDescription(title + ". " + detail);
 
-        TextView label = text(title, 14, TEXT, true);
+        card.addView(text(title, 14, TEXT, true));
         TextView caption = text(detail, 11, MUTED, false);
-        caption.setPadding(0, dp(5), 0, 0);
-        card.addView(label);
+        caption.setPadding(0, dp(6), 0, 0);
         card.addView(caption);
 
         GridLayout.LayoutParams params = new GridLayout.LayoutParams(
@@ -227,7 +256,7 @@ public class MainActivity extends Activity {
             GridLayout.spec(GridLayout.UNDEFINED, 1f)
         );
         params.width = 0;
-        params.setMargins(dp(4), dp(4), dp(4), dp(4));
+        params.setMargins(dp(5), dp(5), dp(5), dp(5));
         grid.addView(card, params);
         card.setOnClickListener(v -> openAndroidSettings(action));
     }
@@ -244,19 +273,24 @@ public class MainActivity extends Activity {
             shown++;
         }
         if (shown == 0) {
-            TextView empty = text("Nenhum aplicativo encontrado. Pressione pesquisar para buscar na Web.", 13, MUTED, false);
+            TextView empty = text(
+                "Nenhum aplicativo encontrado. Pressione pesquisar para buscar na Web.",
+                13, MUTED, false
+            );
             GridLayout.LayoutParams params = new GridLayout.LayoutParams();
-            params.width = getResources().getDisplayMetrics().widthPixels - dp(40);
+            params.width = getResources().getConfiguration().screenWidthDp >= 700
+                ? dp(850) : getResources().getDisplayMetrics().widthPixels - dp(40);
             params.setMargins(dp(4), dp(8), dp(4), dp(8));
             appGrid.addView(empty, params);
         }
     }
 
-    private LinearLayout createAppTile(ResolveInfo info, String label) {
+    private void createAppTile(ResolveInfo info, String label) {
         LinearLayout tile = new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER);
-        tile.setPadding(dp(6), dp(12), dp(6), dp(12));
+        tile.setPadding(dp(6), dp(14), dp(6), dp(14));
+        tile.setMinimumHeight(dp(tabletMode ? 116 : 104));
         tile.setBackground(roundRect(PANEL_ALT, 18));
         tile.setClickable(true);
         tile.setFocusable(true);
@@ -264,8 +298,7 @@ public class MainActivity extends Activity {
 
         ImageView icon = new ImageView(this);
         icon.setImageDrawable(info.loadIcon(packageManager));
-        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(42), dp(42));
-        tile.addView(icon, iconParams);
+        tile.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(44)));
 
         TextView name = text(label, 11, TEXT, true);
         name.setGravity(Gravity.CENTER);
@@ -280,13 +313,7 @@ public class MainActivity extends Activity {
         params.width = 0;
         params.setMargins(dp(4), dp(4), dp(4), dp(4));
         tile.setOnClickListener(v -> launchApp(info));
-        appGrid.setUseDefaultMargins(false);
-        return addTileWithParams(tile, params);
-    }
-
-    private LinearLayout addTileWithParams(LinearLayout tile, GridLayout.LayoutParams params) {
         appGrid.addView(tile, params);
-        return tile;
     }
 
     private void launchApp(ResolveInfo info) {
@@ -302,9 +329,13 @@ public class MainActivity extends Activity {
     }
 
     private void openAndroidSettings(String action) {
+        if (TERMINAL_ACTION.equals(action)) {
+            startActivity(new Intent(this, TerminalActivity.class));
+            return;
+        }
         try {
             startActivity(new Intent(action));
-        } catch (ActivityNotFoundException exception) {
+        } catch (ActivityNotFoundException | SecurityException exception) {
             startActivity(new Intent(Settings.ACTION_SETTINGS));
         }
     }
