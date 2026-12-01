@@ -5,7 +5,10 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
-OUT="$1"
+OUT=""
+if [[ "$#" -ge 1 ]]; then
+  OUT="$1"
+fi
 if [[ -z "$OUT" ]]; then
   OUT="$ROOT/.cache/port-sources"
 fi
