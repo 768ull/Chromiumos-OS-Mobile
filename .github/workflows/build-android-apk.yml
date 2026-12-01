@@ -10,8 +10,6 @@ on:
       - '*.gradle.kts'
       - 'gradle.properties'
       - 'settings.gradle.kts'
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       release_tag:
