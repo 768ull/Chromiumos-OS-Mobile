@@ -1,21 +1,23 @@
-# Construir e baixar o aplicativo Android
+# Construção do porte ChromiumOS/Ash
 
-## Compilação e publicação automática
+## Estado atual
+Os APKs `v0.1.x` já publicados são protótipos antigos de diagnóstico Android. Eles não incluem Chromium/Ash, Files, Settings, Terminal ou runtime Linux e não devem ser usados como versão do porte solicitado.
 
-O workflow `.github/workflows/build-android-apk.yml` compila duas variantes release e publica uma GitHub Release automaticamente. Ele roda após alterações no aplicativo/Gradle na branch `main` ou manualmente em **Actions → Build and Publish Android Release APK → Run workflow**.
+O workflow `.github/workflows/build-android-apk.yml` agora apenas valida os scripts e documentos do porte. Ele não compila nem publica um APK genérico.
 
-## Onde baixar
+## Obter o código original
+No computador Linux de desenvolvimento, com espaço em disco e RAM adequados:
 
-Abra **Releases (Versões)** no repositório e escolha a versão mais recente. Cada versão publica:
+```bash
+bash scripts/fetch_chromium_ash.sh
+bash scripts/build_chromium_ash_arm64.sh
+bash scripts/fetch_chromeos_platform_sources.sh
+```
 
-- `ChromiumOS-Mobile-VERSÃO.apk`: pacote padrão `org.chromiumos.mobile`.
-- `ChromiumOS-Mobile-VERSÃO-standalone.apk`: pacote separado `org.chromiumos.mobile.separate`.
-- Arquivos `.idsig` de assinatura V4 e checksum SHA-256.
+O primeiro resultado exigido é o binário original `chrome` contendo Ash, compilado para ARM64 e confirmado como ELF AArch64. A configuração de cross-build é experimental e precisa ser validada com o toolchain/sysroot upstream atual.
 
-**Para evitar o conflito com outro aplicativo já instalado, baixe o arquivo que termina em `-standalone.apk`.** Ele instala como um aplicativo separado e não apaga o app que está no telefone. Futuras atualizações dessa instalação devem sempre usar a variante standalone.
+## Executar uma prova de Ash
+`scripts/run_chromium_ash.sh` exige um binário funcional e um servidor X11/Xwayland (`DISPLAY`). A ponte gráfica Android ainda não está implementada. Não é um APK pronto para o telefone.
 
-O APK padrão só pode atualizar um pacote `org.chromiumos.mobile` que tenha exatamente o mesmo certificado de assinatura. Se o Android disser que há conflito, não desinstale o app antigo até ter certeza de que ele pode ser removido.
-
-## Limite funcional desta compilação
-
-O APK atual é a base do aplicativo hospedeiro e do diagnóstico do Android. O desktop ChromiumOS/Ash e o ambiente Linux ainda não foram integrados. A publicação do APK não significa que o desktop ChromiumOS já esteja funcional dentro dele.
+## Quando publicar APK
+Só criar Release depois de o APK hospedar e iniciar a sessão Ash real no X6882, com assets/bibliotecas do Chromium e ponte de display/input. O runtime será muito maior que os APKs anteriores, e pode ser distribuído como pacote verificável separado do APK hospedeiro.
