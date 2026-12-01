@@ -9,6 +9,8 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
+import kotlin.Unit;
+
 import org.chromiumos.mobile.graphics.AshX11SurfaceView;
 import org.chromiumos.mobile.runtime.AshSessionController;
 
@@ -32,7 +34,7 @@ public class MainActivity extends Activity {
 
         AshX11SurfaceView display = new AshX11SurfaceView(
                 this,
-                () -> { },
+                () -> Unit.INSTANCE,
                 () -> {
                     x11Ready = true;
                     startAsh();
@@ -66,9 +68,12 @@ public class MainActivity extends Activity {
     private void startAsh() {
         if (ashController == null) return;
         status.setText("Preparando ChromiumOS Ash ARM64…");
-        ashController.start(message -> runOnUiThread(() -> {
-            if (status != null) status.setText(message);
-        }));
+        ashController.start(message -> {
+            runOnUiThread(() -> {
+                if (status != null) status.setText(message);
+            });
+            return Unit.INSTANCE;
+        });
     }
 
     private void enterImmersiveMode() {
