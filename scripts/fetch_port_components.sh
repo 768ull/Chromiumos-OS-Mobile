@@ -66,10 +66,13 @@ git -C "$DROIDDESK" sparse-checkout init --cone
 git -C "$DROIDDESK" sparse-checkout set \
   LICENSE \
   LICENSES \
+  app/assets/bootstrap-aarch64.zip \
   app/android/app/src/main/aidl/com/orailnoor/droiddesk/x11 \
   app/android/app/src/main/java/com/termux/x11 \
   app/android/app/src/main/jniLibs/arm64-v8a \
-  app/android/app/src/main/kotlin/com/orailnoor/droiddesk/x11
+  app/android/app/src/main/kotlin/com/orailnoor/droiddesk/x11 \
+  app/android/app/src/main/kotlin/com/orailnoor/droiddesk/runtime \
+  app/android/app/src/main/kotlin/com/orailnoor/droiddesk/service
 git -C "$DROIDDESK" checkout --detach "$DROIDDESK_PIN"
 git -C "$DROIDDESK" rev-parse HEAD > "$OUT/droiddesk-host.REVISION"
 rm -rf "$DROIDDESK/.git"
