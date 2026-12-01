@@ -47,10 +47,10 @@ Eles são referências de código e organização. O overlay FydeTab Duo é volt
 - `boards/infinix-x6882/`: dados e limitações específicas do aparelho hospedeiro.
 - `docs/`: arquitetura, segurança, construção e formatos de aplicativos.
 - `scripts/`: validações e preparação de fontes.
-- `.github/workflows/build-android-apk.yml`: compilação de APK manual, quando solicitado.
+- `.github/workflows/build-android-apk.yml`: compilação release assinada e publicação automática em GitHub Releases.
 
 ## Preparar e compilar
 
-Veja [construção do aplicativo Android](docs/BUILDING_ANDROID_APP.md). A compilação manual do APK é separada da preparação de uma imagem Linux/Ash convidada.
+Veja [construção e download do APK](docs/BUILDING_ANDROID_APP.md) e [configuração da assinatura](docs/SIGNING_SCOPE.md). Após a publicação, o botão **Releases (Versões)** aparece na página do repositório para baixar o APK. A preparação do APK é separada da integração ainda pendente da imagem Linux/Ash convidada.
 
 **Não use este projeto para desbloquear bootloader, gravar partições ou substituir o Android.** O objetivo atual é um aplicativo Android hospedeiro, não um porte de firmware.
