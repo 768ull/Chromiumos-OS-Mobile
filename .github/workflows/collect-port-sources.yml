@@ -1,6 +1,11 @@
 name: Collect ChromiumOS Android Port Sources
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/fetch_port_components.sh'
+      - '.github/workflows/collect-port-sources.yml'
   workflow_dispatch:
 
 permissions:
@@ -18,7 +23,7 @@ jobs:
         run: |
           set -euo pipefail
           df -h
-          # The job collects selected source paths only. It does not build Chromium.
+          # Only selected source paths are collected; Chromium itself is not compiled here.
           test "$(df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}')" -gt 5000000
 
       - name: Fetch upstream source components
@@ -36,7 +41,7 @@ jobs:
         with:
           name: chromiumos-android-port-sources
           path: |
-            \${{ runner.temp }}/chromiumos-android-port-sources.tar.gz
-            \${{ runner.temp }}/chromiumos-android-port-sources.tar.gz.sha256
+            ${{ runner.temp }}/chromiumos-android-port-sources.tar.gz
+            ${{ runner.temp }}/chromiumos-android-port-sources.tar.gz.sha256
           if-no-files-found: error
           retention-days: 7
