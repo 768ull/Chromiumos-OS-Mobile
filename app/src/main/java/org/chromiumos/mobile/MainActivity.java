@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
                 () -> {
                     x11Ready = true;
                     startAsh();
+                    return Unit.INSTANCE;
                 }
         );
         root.addView(display, new FrameLayout.LayoutParams(
