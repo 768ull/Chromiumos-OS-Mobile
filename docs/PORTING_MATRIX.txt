@@ -1,72 +1,52 @@
-CHROMIUMOS MOBILE - MATRIZ DO PORTE NATIVO
-==========================================
+CHROMIUMOS MOBILE — MATRIZ DO PORTE DE CODIGO ABERTO PARA ANDROID
+================================================================
 
-OBJETIVO
+PRODUTO
+-------
+APK hospedeiro de sessao ChromiumOS/Ash original, compilada do codigo aberto.
+Android continua como sistema hospedeiro no Infinix HOT 50 X6882.
+
+FONTES OFICIAIS
+---------------
+Chromium + Ash: https://chromium.googlesource.com/chromium/src.git
+ChromiumOS manifest: https://chromium.googlesource.com/chromiumos/manifest.git
+Platform2: https://chromium.googlesource.com/chromiumos/platform2.git
+Terminal/hterm: https://chromium.googlesource.com/apps/libapps.git
+crosvm: https://github.com/crosvm/crosvm
+
+UI ORIGINAL
+-----------
+Ash/shelf/status/app list/window manager/touch: chromium/src/ash/
+Settings: chrome/browser/resources/settings/ e chrome/browser/ui/webui/settings/
+Files: ui/file_manager/, ash/webui/file_manager/, chrome/browser/ash/file_manager/
+Terminal/hterm: apps/libapps/terminal/ e apps/libapps/hterm/
+Crosh e daemons: platform2/crosh/, platform2/power_manager/, platform2/shill/,
+platform2/cros-disks/ e platform2/vm_tools/.
+
+SNAPSHOTS HISTORICOS PRESERVADOS
+--------------------------------
+upstream/chromiumos: overlay antigo de builds especiais, nao fonte principal.
+upstream/maru: distribuicao/overlay antigo, com instrucoes R80/AMD64.
+upstream/overlay-fydetab_duo-openfyde: board Rockchip RK3588; drivers nao servem
+para o MediaTek MT6789.
+
+HARDWARE
 --------
-Portar o ChromiumOS de codigo aberto como sistema nativo inicializavel para
-o Infinix HOT 50 (X6882), sem substituir a interface por um launcher Android
-e sem transformar o produto final em um APK.
+Infinix HOT 50 / X6882; MediaTek MT6789 / Helio G100; ARM64; Mali-G57 MC2.
+Android 14 informado. Android controla kernel, drivers, firmware e HAL OEM.
 
-FONTES ORIGINAIS
-----------------
-1. upstream/maru
-   Referencia de distribuicao ChromiumOS, overlays e processo de build.
-2. upstream/chromiumos
-   Referencia de pacotes, configuracoes de kernel e overlays.
-3. upstream/overlay-fydetab_duo-openfyde
-   Referencia ARM64/tablet/touch/BSP. O alvo original usa Rockchip RK3588;
-   kernel, DTB, firmware e drivers nao podem ser usados diretamente no MT6789.
+FASES
+-----
+1. Obter Chromium com target_os=chromeos.
+2. Compilar chrome/Ash ARM64 em linux-chromeos e validar o ELF.
+3. Empacotar runtime ARM64/glibc compativel com kernel Android.
+4. Integrar ponte grafica X11/Wayland/Surface e input Android.
+5. Integrar Settings e Files upstream com adaptadores Android.
+6. Integrar Terminal/hterm original e shell Linux no kernel host Android.
+7. Avaliar Crostini/crosvm somente se virtualizacao for comprovada.
+8. Testar tela, toque/tablet, GPU, audio, rede, Bluetooth, camera, sensores,
+   armazenamento, energia e suspensao.
+9. Empacotar APK verdadeiro somente depois de iniciar Ash no X6882.
 
-BASE OFICIAL
-------------
-O codigo-base completo e sincronizado do manifesto publico:
-https://chromium.googlesource.com/chromiumos/manifest
-O build utiliza repo, cros_sdk, setup_board, build_packages e build_image.
-
-ALVO DO DISPOSITIVO
--------------------
-- Infinix HOT 50 / X6882
-- MediaTek MT6789 / Helio G100
-- ARM64, Cortex-A76 + Cortex-A55
-- Mali-G57 MC2
-- Board ChromiumOS: infinix-x6882
-
-INTERFACE ORIGINAL A PRESERVAR
-------------------------------
-Construir a interface upstream ChromiumOS/Ash, incluindo desktop,
-launcher, shelf/barra de tarefas, area de status, configuracoes rapidas,
-Files, browser e experiencia de toque/tablet. Nao recriar isso como tela
-de Activity Android. O modo tablet e os comportamentos touchscreen devem
-vir do proprio shell ChromiumOS e da configuracao do board.
-
-LINUX E TERMINAL
-----------------
-Manter Linux, Gentoo/Portage e emerge no sistema base. Manter Crosh e a
-experiencia do ChromeOS Terminal. Para apps Linux graficos, integrar os
-componentes Crostini upstream: crosvm, Termina, Concierge, Cicerone,
-LXD, Sommelier e Garcon. A disponibilidade depende de KVM ou backend de
-virtualizacao ARM64 suportado pelo kernel/SoC.
-
-Formatos planejados:
-- .deb no container Debian via apt.
-- .crx e PWAs no Chromium.
-- tar.gz/source no ambiente Linux quando arquitetura e dependencias batem.
-- AppImage, Flatpak e RPM dependem de runtimes/guest distro adicionais.
-- pacotes do proprio sistema via Portage/eBuild.
-
-O ARC/Google Play nao e presumido: componentes proprietarios/licenciados
-do Google nao fazem parte de uma build publica simples do ChromiumOS.
-
-BLOQUEIO ATUAL
---------------
-A arvore publica consultada do kernel X6882 contem Image.gz, DTB/DTBO,
-modulos precompilados e kernel-headers, mas nao contem codigo-fonte Linux
-completo nem defconfig. E insuficiente para portar/reconfigurar o kernel
-ChromiumOS e provar boot, KVM ou drivers. Detalhes em
-boards/infinix-x6882/KERNEL_PORT_STATUS.md.
-
-POLITICA DE BUILD
------------------
-O build de pacotes ARM64 nao significa que o telefone inicializa.
-O script impede publicar uma imagem final ate que kernel, BSP, DTB,
-layout de particoes, boot chain e recovery estejam portados e validados.
+Nenhuma fase sera marcada concluida sem artefato verificavel. linux-chromeos
+nao e ChromeOS completo: servicos sao parcialmente stubs e a UI roda em X11.
