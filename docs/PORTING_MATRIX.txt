@@ -1,74 +1,72 @@
 CHROMIUMOS MOBILE - MATRIZ DE PORTABILIDADE
 ===========================================
 
-Objetivo
+OBJETIVO
 --------
-Reaproveitar conhecimento, configurações e partes legalmente reutilizáveis dos
-repositórios comunitários, mas entregar um aplicativo Android nativo. O APK nao
-substitui o Android e nao inicializa um kernel ChromiumOS.
+Reaproveitar ideias, configuracoes e codigo reutilizavel dos overlays
+ChromiumOS comunitarios para criar uma interface e um ambiente nativo Android.
+O APK nao substitui o Android nem inicializa um kernel ChromiumOS.
 
 FONTES ANALISADAS
 -----------------
 1. https://github.com/768ull/maru
-   - Maru e uma distribuicao ChromiumOS que exige uma arvore completa do projeto
-     ChromiumOS, depot_tools, repo sync, chroot e build_image.
-   - O script unibuild.sh aceita amd64 e aarch64, mas executa ferramentas de
-     compilacao Linux e gera uma imagem de sistema, nao um APK.
-   - A arquitetura aarch64 experimental no README nao significa compatibilidade
-     direta com Android ou com o SoC do telefone.
-
+   - Distribuicao baseada em ChromiumOS; usa arvore de build, depot_tools,
+     repo sync, chroot e build_image.
+   - Gera imagens de sistema Linux, nao APK Android.
 2. https://github.com/768ull/chromiumos
-   - Overlay de builds especiais ChromiumOS, principalmente amd64-atb.
-   - Inclui configuracoes de kernel e pacotes para placas e dispositivos de PC.
-   - O README informa que o projeto nao e mais mantido e que as imagens estao
-     no site de ArnoldTheBat.
-   - Os drivers deste overlay nao podem ser instalados por um APK comum.
-
+   - Overlay de builds especiais, principalmente para plataformas de PC.
+   - Configuracoes de kernel e pacotes dependem do board alvo.
 3. https://github.com/768ull/overlay-fydetab_duo-openfyde
-   - Overlay direcionado especificamente ao board fydetab_duo-openfyde.
-   - Contem configuracoes de kernel, BSP e pacotes proprios desse tablet.
-   - Nao e uma configuracao generica para telefones Android.
+   - Overlay/BSP direcionado ao board FydeTab Duo; nao e generico para telefones.
 
 REAPROVEITAR
 ------------
-- Identidade visual e organizacao de desktop, prateleira, launcher e painel.
-- Conceitos de interface adaptados a toque, telas pequenas e orientacao variavel.
-- Documentacao e mapeamento de hardware, apenas como referencia.
-- Configuracoes e dados que sejam independentes do kernel e cuja licenca permita
-  reutilizacao.
-- Informacoes de compatibilidade para orientar futuras integracoes.
+- Conceitos visuais de desktop, launcher, prateleira e painel.
+- Comportamentos do modo tablet adaptados a telas Android e ao toque.
+- Codigo independente de hardware/kernel, licencas e avisos aplicaveis.
+- Documentacao e conhecimento de organizacao de sistema.
 
-SUBSTITUIR POR RECURSOS ANDROID
--------------------------------
-- Wi-Fi: Settings.ACTION_WIFI_SETTINGS e APIs publicas de conectividade quando
-  uma funcao propria for necessaria.
-- Bluetooth: Settings.ACTION_BLUETOOTH_SETTINGS e APIs Bluetooth publicas.
-- Audio: AudioManager e telas de configuracao do Android.
-- Tela e brilho: DisplayManager, WindowManager e ajustes do Android, respeitando
-  as permissoes e restricoes da versao.
-- Camera: CameraX/Camera2 em uma fase futura, com permissao explicita.
-- Sensores: SensorManager em uma fase futura.
-- Arquivos: Storage Access Framework e MediaStore.
-- Apps instalados: PackageManager e intents de launcher.
-- Aceleracao grafica: APIs Android/RenderThread, nao drivers Linux do ChromiumOS.
+MODO TABLET
+-----------
+O launcher detecta telas largas e ativa automaticamente uma apresentacao
+otimizada para toque: botoes maiores, grade de aplicativos com mais colunas,
+largura de conteudo limitada e titulo/indicador de modo tablet. Em telefones
+estreitos permanece a distribuicao compacta. A deteccao e visual; nao altera
+o modo de kernel nem o modo de sistema do Android.
+
+KERNEL ANDROID E TERMINAL
+-------------------------
+Todos os processos do APK executam sobre o kernel Linux que ja esta em uso
+pelo Android do proprio telefone. O terminal inicial usa /system/bin/sh e as
+ferramentas disponiveis no Android (por exemplo, Toybox). Ele pode consultar
+informacoes acessiveis ao usuario do app, como uname, /proc/version e getprop.
+
+Um ambiente userland Debian/Alpine ARM64 pode ser uma etapa posterior via
+PRoot sem substituir o kernel Android. PRoot nao concede root nem acesso
+irrestrito aos drivers ou dispositivos protegidos.
+
+DRIVERS E COMPONENTES DO TELEFONE
+---------------------------------
+O hardware continua usando kernel, modulos, firmware, HALs e servicos fornecidos
+pela fabricante para aquele modelo. Para usar camera, audio, GPU, tela, modem,
+Wi-Fi, Bluetooth, sensores, bateria, USB e armazenamento, o app deve integrar
+as APIs e intents Android apropriados, respeitando permissoes e restricoes.
+
+Drivers do Chromebook/FydeTab Duo nao devem ser copiados para o telefone:
+modulos .ko, firmware, device tree e configuracoes de kernel sao especificos
+do hardware e da versao do kernel. Um APK comum nao pode substituir drivers,
+HALs ou carregar modulos do kernel.
 
 NAO PORTAR PARA DENTRO DO APK
 -----------------------------
 - Kernel ChromiumOS, modules .ko, firmware ou drivers compilados para outro board.
-- Portage/eBuilds, chroot, depot_tools, repo sync, build_packages ou build_image.
-- Serviços de boot, init, systemd ou mecanismos de atualizacao de uma distribuicao
-  Linux que dependam de controle do sistema operacional.
+- Portage/eBuilds, chroot, depot_tools, repo sync, build_packages/build_image.
+- Servicos de boot ou init que dependam de controle do sistema.
 - Binarios amd64/x86 dentro de um APK Android ARM64.
-- Componentes que exigem root, desbloqueio do bootloader ou substituicao da ROM.
+- Componentes que exigem root ou substituicao da ROM.
 
-LIMITES
--------
-Um APK comum roda dentro do sandbox do Android. Ele nao pode substituir o kernel,
-carregar drivers arbitrarios, controlar todo o boot, assumir o HAL do fabricante
-ou obter acesso irrestrito aos componentes fisicos. O Android ja possui o kernel,
-HALs e drivers fornecidos pelo fabricante; o app deve usar as APIs publicas.
-
-Para transformar o telefone em um sistema operacional realmente diferente seria
-necessario um projeto separado de ROM/firmware, com bootloader desbloqueado,
-kernel e device tree compativeis e suporte especifico para o modelo do aparelho.
-Isso nao pode ser entregue como um APK instalavel comum.
+FUTURA ROM
+----------
+Uma ROM de sistema real exige suporte especifico ao modelo exato do telefone:
+bootloader, kernel, device tree, vendor blobs, HALs, firmware, particoes e
+mecanismo de recuperacao. E um projeto separado e nao um APK instalavel comum.
