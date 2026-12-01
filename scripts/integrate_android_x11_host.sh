@@ -76,6 +76,86 @@ source = source.replace(
     1,
 )
 
+asset_method = r'''    /** Returns true when the compiled ARM64 Ash runtime is installed in Debian. */
+    fun isAshRuntimeInstalled(): Boolean {
+        val candidates = listOf(
+            File(prefixDir, "var/lib/proot-distro/containers/debian/rootfs/usr/bin/chrome"),
+            File(prefixDir, "var/lib/proot-distro/installed-rootfs/debian/usr/bin/chrome"),
+        )
+        return candidates.any { it.isFile && it.canExecute() }
+    }
+
+    /** Installs the compiled linux-chromeos payload bundled as an APK asset. */
+    fun installAshRuntimeFromAsset(
+        context: Context,
+        assetName: String = "chromiumos/ash-runtime-arm64.tar.zst",
+        onProgress: ((Double, String) -> Unit)? = null,
+    ): Boolean {
+        setupBootstrap()
+        extractBootstrapIfNeeded(context)
+        if (!isBootstrapped()) {
+            Log.e(TAG, "Termux ARM64 bootstrap is not ready")
+            return false
+        }
+        if (isAshRuntimeInstalled()) return true
+
+        // Verify the large payload exists before downloading/installing Debian packages.
+        val archive = File(tmpDir, "ash-runtime-arm64.tar.zst")
+        return try {
+            archive.parentFile?.mkdirs()
+            context.assets.open(assetName).use { input ->
+                archive.outputStream().use { output -> input.copyTo(output) }
+            }
+
+            if (!installMinimalDebian { progress, message ->
+                    onProgress?.invoke(progress * 0.45, message)
+                }) {
+                Log.e(TAG, "Could not prepare Debian ARM64 rootfs")
+                return false
+            }
+
+            onProgress?.invoke(0.5, "Installing decompression support in Debian...")
+            val installZstd = executeCommand(
+                "proot-distro login debian -- apt-get update && " +
+                    "proot-distro login debian -- apt-get install -y zstd dbus"
+            )
+            if (installZstd.startsWith("Error:")) {
+                Log.e(TAG, "Could not install zstd/dbus in Debian: $installZstd")
+                return false
+            }
+
+            onProgress?.invoke(0.7, "Installing ChromiumOS Ash ARM64 runtime...")
+            val command = "proot-distro login debian " +
+                "--bind ${archive.absolutePath}:/tmp/ash-runtime-arm64.tar.zst -- " +
+                "tar --zstd -xf /tmp/ash-runtime-arm64.tar.zst --strip-components=1 -C /"
+            val install = executeCommand(command)
+            if (install.startsWith("Error:")) {
+                Log.e(TAG, "Could not extract Ash runtime payload: $install")
+                return false
+            }
+
+            val installed = isAshRuntimeInstalled()
+            if (installed) {
+                File(prefixDir, "var/lib/chromiumos-ash-runtime").apply {
+                    parentFile?.mkdirs()
+                    writeText("linux-chromeos-arm64\n")
+                }
+                onProgress?.invoke(1.0, "ChromiumOS Ash ARM64 runtime installed")
+            }
+            installed
+        } catch (error: Exception) {
+            Log.e(TAG, "Could not install Ash runtime asset: ${error.message}", error)
+            false
+        } finally {
+            archive.delete()
+        }
+    }
+
+'''
+start = source.find('    fun startSession(')
+if start < 0:
+    raise SystemExit("LinuxRuntime: startSession insertion point not found")
+source = source[:start] + asset_method + source[start:]
 start = source.find('    fun startSession(')
 end = source.find('    fun stopSession()', start)
 if start < 0 or end < 0:
