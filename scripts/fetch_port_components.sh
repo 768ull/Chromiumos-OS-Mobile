@@ -3,8 +3,12 @@
 # Large trees stay out of this repository's Git history.
 set -euo pipefail
 
-ROOT="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd)"
-OUT="\${1:-$ROOT/.cache/port-sources}"
+SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
+ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+OUT="$1"
+if [[ -z "$OUT" ]]; then
+  OUT="$ROOT/.cache/port-sources"
+fi
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 export GIT_TERMINAL_PROMPT=0
@@ -14,15 +18,11 @@ clone_sparse() {
   local url="$2"
   local dest="$OUT/$name"
   shift 2
-  local paths=("$@")
 
-  if [[ -e "$dest/.git" ]]; then
-    git -C "$dest" fetch --depth=1 origin
-    git -C "$dest" reset --hard FETCH_HEAD
-  else
-    git clone --filter=blob:none --depth=1 --sparse "$url" "$dest"
-  fi
-  git -C "$dest" sparse-checkout set "\${paths[@]}"
+  # The previous run intentionally removes .git. Recreate the sparse clone cleanly.
+  rm -rf "$dest"
+  git clone --filter=blob:none --depth=1 --sparse "$url" "$dest"
+  git -C "$dest" sparse-checkout set "$@"
   git -C "$dest" rev-parse HEAD > "$OUT/$name.REVISION"
   rm -rf "$dest/.git"
   echo "Fetched $name: $(cat "$OUT/$name.REVISION")"
@@ -56,13 +56,9 @@ clone_sparse libapps https://chromium.googlesource.com/apps/libapps.git \
 echo "== Android ARM64 X11/PRoot host donor (GPL-3.0) =="
 DROIDDESK="$OUT/droiddesk-host"
 DROIDDESK_PIN="5dd59ff861cea6995c84d1909e2935f3900e1e37"
-if [[ -e "$DROIDDESK/.git" ]]; then
-  git -C "$DROIDDESK" fetch --depth=1 origin "$DROIDDESK_PIN"
-else
-  git clone --filter=blob:none --depth=1 --no-checkout https://github.com/orailnoor/DroidDesk.git "$DROIDDESK"
-  git -C "$DROIDDESK" fetch --depth=1 origin "$DROIDDESK_PIN"
-fi
-git -C "$DROIDDESK" checkout --detach "$DROIDDESK_PIN"
+rm -rf "$DROIDDESK"
+git clone --filter=blob:none --depth=1 --no-checkout https://github.com/orailnoor/DroidDesk.git "$DROIDDESK"
+git -C "$DROIDDESK" fetch --depth=1 origin "$DROIDDESK_PIN"
 git -C "$DROIDDESK" sparse-checkout init --cone
 git -C "$DROIDDESK" sparse-checkout set \
   LICENSE \
@@ -71,6 +67,7 @@ git -C "$DROIDDESK" sparse-checkout set \
   app/android/app/src/main/java/com/termux/x11 \
   app/android/app/src/main/jniLibs/arm64-v8a \
   app/android/app/src/main/kotlin/com/orailnoor/droiddesk/x11
+git -C "$DROIDDESK" checkout --detach "$DROIDDESK_PIN"
 git -C "$DROIDDESK" rev-parse HEAD > "$OUT/droiddesk-host.REVISION"
 rm -rf "$DROIDDESK/.git"
 echo "Fetched DroidDesk host: $(cat "$OUT/droiddesk-host.REVISION")"
