@@ -1,0 +1,8 @@
+Snapshot imports from owner-maintained GitHub repositories.
+Source: https://github.com/768ull/maru
+Source: https://github.com/768ull/chromiumos
+Source: https://github.com/768ull/overlay-fydetab_duo-openfyde
+
+These snapshots are source references. They are not copied into the APK.
+Keep original license and copyright notices when modifying or redistributing.
+Re-run this workflow to refresh the snapshots from the current default branches.

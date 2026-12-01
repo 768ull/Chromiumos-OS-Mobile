@@ -1,0 +1,50 @@
+#!/bin/sh
+# Copyright 2019 (c) Kibo Hikari
+# Licensed under MIT
+
+
+echo "This is written specifically only for Azure Pipelines. If you intend to use it for other CIs, let me know :)"
+
+sleep 3;
+
+# Making sure we have the needed deps
+
+if [ -z $(command -v  apt) ]; then 
+  # It's probably Dilaton, which is on arch. 
+  sudo pacman -S --noconfirm lvm2 thin-provisioning-tools git subversion curl python-setuptools python-oauth2client python-virtualenv
+else 
+  sudo apt-get update && sudo apt-get -y install git-core subversion curl lvm2 thin-provisioning-tools python-pkg-resources python-virtualenv python-oauth2client
+fi
+
+# Setup script so we don't have to do shady shit.
+sudo mkdir -p /usr/local/repo
+sudo chmod -R 777 /usr/local/repo
+git clone https://chromium.googlesource.com/chromium/tools/depot_tools.git /usr/local/repo/depot_tools
+export PATH="/usr/local/repo/depot_tools:$PATH"
+
+echo 'export PATH=/usr/local/repo/depot_tools:$PATH' >> "$HOME/.bashrc";
+
+mkdir -p "build/chromiumos-$CHROMEOS_STABILIZE_VERSION"
+
+echo 'target_os = ["chromeos"]' > "$HOME/.gclient";
+
+echo "Setup done. Setting Temporary Git credentials for repo"
+
+# Setting Dummy credentials just to screw with cros_sdk
+
+git config --global user.name "Azure DevOps Builder";
+git config --global user.email azure@microsoft.com;
+git config --global color.ui true;
+
+cd "build/chromiumos-$CHROMEOS_STABILIZE_VERSION" && \
+repo init -u https://chromium.googlesource.com/chromiumos/manifest.git --repo-url https://chromium.googlesource.com/external/repo.git -b "$CHROMEOS_STABILIZE_VERSION" && \
+repo sync -j 100
+
+
+umask 022
+
+wget -qO - https://gist.githubusercontent.com/sr229/b88ffa3427ded4a71580e62e442204e5/raw/b7664bb61390476a66f0ad9c4d6716010114cd80/.googleapikeys > "$HOME/.googleapikeys"
+
+
+echo "Ready to accept cros_sdk commands. Leaving CD'ed to $CHROMEOS_STABILIZE_VERSION"
+exit 0;
