@@ -67,7 +67,7 @@ jobs:
           WORKSPACE_KB="$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR==2 {print $4}')"
           echo "Root free: $((ROOT_KB / 1024)) MB"
           echo "Workspace free: $((WORKSPACE_KB / 1024)) MB"
-          if [ "$ROOT_KB" -lt 10000000 ]; then
+          if [ "$ROOT_KB" -lt 7000000 ]; then
             echo "Less than 6 GB remains on / for apt and system packages." >&2
             exit 1
           fi
@@ -90,7 +90,7 @@ jobs:
           df -h "$GITHUB_WORKSPACE"
           ROOT_KB="$(df -Pk / | awk 'NR==2 {print $4}')"
           WORKSPACE_KB="$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR==2 {print $4}')"
-          if [ "$ROOT_KB" -lt 6000000 ]; then
+          if [ "$ROOT_KB" -lt 4000000 ]; then
             echo "Less than 4 GB remains on / after installing build dependencies." >&2
             exit 1
           fi
