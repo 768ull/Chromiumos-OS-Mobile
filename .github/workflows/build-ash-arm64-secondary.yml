@@ -8,7 +8,11 @@ on:
   workflow_dispatch:
     inputs:
       source_cache_key:
-        description: "Optional exact shared source-cache key"
+        description: "Exact shared source-cache key created by the primary build"
+        required: false
+        type: string
+      source_run_id:
+        description: "Primary Ash workflow run that published the source snapshot"
         required: false
         type: string
 
@@ -25,7 +29,34 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:
+      - name: Avoid duplicate fallback when the primary already dispatched this worker
+        id: dedupe
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIMARY_SHA: ${{ github.event.workflow_run.head_sha }}
+          PRIMARY_CREATED_AT: ${{ github.event.workflow_run.created_at }}
+        run: |
+          set -euo pipefail
+          MATCH="$(gh api --paginate "/repos/$GITHUB_REPOSITORY/actions/runs?per_page=100" \
+            --jq '.workflow_runs[]
+              | select(
+                  .path == ".github/workflows/build-ash-arm64-secondary.yml"
+                  and .event == "workflow_dispatch"
+                  and .head_sha == env.PRIMARY_SHA
+                  and .created_at >= env.PRIMARY_CREATED_AT
+                )
+              | .id' | head -n 1)"
+          if [[ -n "$MATCH" ]]; then
+            echo "A secondary worker was already dispatched for this primary run: $MATCH"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No dispatched secondary worker found; running the completion fallback."
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Expand temporary build disk
+        if: steps.dedupe.outputs.skip != 'true'
         uses: easimon/maximize-build-space@c28619d8999a147d5e09c1199f84ff6af6ad5794
         with:
           root-reserve-mb: 24576
@@ -38,9 +69,11 @@ jobs:
           remove-docker-images: 'true'
 
       - name: Checkout project
+        if: steps.dedupe.outputs.skip != 'true'
         uses: actions/checkout@v4
 
       - name: Restore downloads published by the primary compilation
+        if: steps.dedupe.outputs.skip != 'true'
         id: restore_source_cache
         uses: actions/cache/restore@v4
         with:
@@ -53,6 +86,7 @@ jobs:
             chromium-source-arm64-v1-
 
       - name: Reuse exact source snapshot or complete missing downloads
+        if: steps.dedupe.outputs.skip != 'true'
         id: fetch_chromium
         run: |
           set -euo pipefail
@@ -64,6 +98,7 @@ jobs:
           fi
 
       - name: Record Chromium source revision
+        if: steps.dedupe.outputs.skip != 'true'
         id: chromium_revision
         run: |
           set -euo pipefail
@@ -73,6 +108,7 @@ jobs:
           echo "Chromium source revision: $COMMIT"
 
       - name: Install minimal host dependencies for ARM64 linux-chromeos
+        if: steps.dedupe.outputs.skip != 'true'
         working-directory: .cache/chromium/src
         run: |
           set -euo pipefail
@@ -111,6 +147,7 @@ jobs:
           key: chromium-source-arm64-v1-${{ steps.chromium_revision.outputs.commit }}-${{ hashFiles('scripts/fetch_chromium_ash.sh') }}
 
       - name: Restore interrupted secondary Ninja outputs
+        if: steps.dedupe.outputs.skip != 'true'
         id: restore_ash_cache
         uses: actions/cache/restore@v4
         with:
@@ -137,17 +174,20 @@ jobs:
           echo "Restored compatible secondary Ninja output."
 
       - name: Build real ChromeOS Ash for ARM64 (linux-chromeos/X11) - Secondary
+        if: steps.dedupe.outputs.skip != 'true'
         id: build_ash
         env:
           NINJA_BUILD_JOBS: '2'
         run: bash scripts/build_chromium_ash_arm64.sh
 
       - name: Package secondary ARM64 Ash runtime payload
+        if: steps.dedupe.outputs.skip != 'true'
         env:
           CHROMIUM_OUT_DIR: ${{ github.workspace }}/.cache/chromium/src/out/chromeos-mobile-arm64
         run: bash scripts/package_ash_runtime.sh "$RUNNER_TEMP/ash-runtime-arm64-secondary.tar.zst"
 
       - name: Stamp partial secondary Ninja cache after interruption
+        if: steps.dedupe.outputs.skip != 'true'
         id: stamp_ash_cache
         if: always() && (failure() || cancelled()) && steps.fetch_chromium.outcome == 'success'
         env:
@@ -171,6 +211,7 @@ jobs:
           key: ash-arm64-secondary-v1-${{ steps.chromium_revision.outputs.commit }}-${{ hashFiles('scripts/build_chromium_ash_arm64.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload secondary Ash runtime payload
+        if: steps.dedupe.outputs.skip != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: chromiumos-ash-arm64-linux-chromeos-secondary
