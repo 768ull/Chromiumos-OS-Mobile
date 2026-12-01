@@ -1,43 +1,26 @@
 # Construir o APK ChromiumOS Mobile
 
-## Estado atual
+## Fluxo automático
 
-O APK final do porte ainda não foi gerado. As Releases antigas `v0.1.x` são protótipos Android de diagnóstico e não incluem Ash, Files, Settings, Terminal ou runtime Linux. Não as use como a versão ChromiumOS.
+1. **Collect ChromiumOS Android Port Sources** busca os diretórios originais de Ash, Settings, Files, Platform2, Terminal/hterm, servidor X11 e bootstrap ARM64.
+2. **Build ChromiumOS Ash ARM64 Runtime** tenta compilar o executável original chrome em modo linux-chromeos, ARM64, Ozone/X11, e empacota binário, bibliotecas e recursos.
+3. **Build and publish ChromiumOS Ash Android APK** só roda após o segundo workflow terminar com sucesso. Baixa o payload, incorpora-o ao APK, importa X11/Termux, compila a Activity nativa, assina com a chave release cadastrada nos Secrets (V1/V2/V3/V4) e publica uma pré-versão em Releases.
 
-A camada Android X11 + bootstrap ARM64 já foi compilada com sucesso no workflow [46610984949](https://github.com/768ull/Chromiumos-OS-Mobile/actions/runs/46610984949). O teste não contém o executável Ash e não é uma versão de distribuição.
+Abra [GitHub Actions](https://github.com/768ull/Chromiumos-OS-Mobile/actions) para acompanhar os três fluxos. Nenhum upload manual de arquivos de código é necessário.
 
-## 1. Buscar as fontes originais sem upload manual
+## Situação validada
 
-Abra [Actions → Collect ChromiumOS Android Port Sources](https://github.com/768ull/Chromiumos-OS-Mobile/actions/workflows/collect-port-sources.yml). O workflow baixa os diretórios selecionados de Chromium/Ash, Settings, Files, Platform2, Terminal/hterm e o host Android X11/Termux ARM64 e publica o artefato `chromiumos-android-port-sources`.
+A camada X11 + bootstrap ARM64 já compilou no run [46610984949](https://github.com/768ull/Chromiumos-OS-Mobile/actions/runs/46610984949). A Activity e o controlador que iniciam Ash estão sendo validados num build Android subsequente.
 
-## 2. Compilar Chromium/Ash ARM64 no GitHub Actions
+O build de Chromium/Ash ARM64 está sendo executado no runner gratuito com espaço de disco temporariamente ampliado. A expansão passou, a verificação de espaço passou e o checkout de Chromium está em andamento; ainda não existe binário Ash confirmado.
 
-Abra [Actions → Build ChromiumOS Ash ARM64 Runtime](https://github.com/768ull/Chromiumos-OS-Mobile/actions/workflows/build-ash-arm64.yml). O workflow:
-- amplia temporariamente o disco do runner público;
-- baixa Chromium e suas dependências com `depot_tools`;
-- configura GN com `target_os="chromeos"`, `target_cpu="arm64"`, `is_chromeos_device=false` e Ozone/X11;
-- compila `chrome`, verifica ELF AArch64 e empacota recursos/bibliotecas num artefato `chromiumos-ash-arm64-linux-chromeos`, caso o build termine.
+## Arquitetura e limites
 
-A expansão de disco do runner é um recurso comunitário e pode não alcançar os cerca de 100 GB livres recomendados pelo Chromium. Portanto só considere o binário produzido quando o job terminar em verde e o artefato existir.
+- O aplicativo usa servidor X11 nativo Android para exibir o desktop e encaminhar toque/teclado.
+- Termux fornece userland ARM64; Debian ARM64/PRoot hospeda o chrome glibc.
+- Android mantém kernel, drivers MediaTek/Infinix, HALs e firmware.
+- O modo upstream linux-chromeos contém Ash original mas tem serviços ChromeOS stub e não é um Chromebook completo.
+- PRoot não fornece o sandbox de uma VM; o primeiro build usa no-sandbox.
+- Aceleração Mali e integrações OEM ainda precisam de validação no X6882.
 
-## 3. Integrar o binário ao runtime Android
-
-O app já importa o servidor X11 e o bootstrap Termux. O controlador foi preparado para executar Chrome em Debian ARM64/PRoot porque o binário linux-chromeos depende de glibc e não pode ser iniciado diretamente no userland Android/Bionic.
-
-Ainda falta instalar o artefato `ash-runtime-arm64.tar.zst` em `/usr` do rootfs Debian, ligar esse runtime ao controlador de sessão/Activity e testar o login-manager Ash em tela inteira. Também faltam backends reais para vários serviços ChromeOS.
-
-## 4. O que já não exige upload seu
-
-Você não precisa enviar ZIPs, bibliotecas nativas, bootstrap ARM64 ou diretórios ChromiumOS manualmente. Os workflows buscam essas partes diretamente dos repositórios públicos e preservam os commits/licenças de origem.
-
-## 5. Limites importantes
-
-- Termux rootless e Debian/PRoot compartilham o kernel Android; não são Crostini ou uma VM.
-- O PRoot não fornece o sandbox de namespace/seccomp de um Chromebook; o uso de `--no-sandbox` é uma limitação importante.
-- A aceleração Mali, áudio, rede e daemons ChromeOS precisam de integração e testes no X6882.
-- Ash em `linux-chromeos` é uma implementação experimental em X11 com stubs para alguns serviços; não é um ChromeOS completo.
-
-## Fontes
-- https://chromium.googlesource.com/chromium/src/+/refs/heads/main/docs/chromeos_build_instructions.md
-- https://chromium.googlesource.com/chromium/src/+/refs/heads/main/docs/linux/build_instructions.md
-- https://github.com/orailnoor/DroidDesk
+O APK final só será publicado pelo workflow encadeado se o Ash ARM64 for realmente compilado e empacotado. Se o checkout/build exceder o disco do runner gratuito, o workflow termina com erro e não publica APK falso.
