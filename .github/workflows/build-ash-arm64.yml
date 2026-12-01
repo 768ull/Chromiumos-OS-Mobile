@@ -167,7 +167,7 @@ jobs:
           du -sh "$OUT_DIR" || true
 
       - name: Save partial Ninja output for the next attempt
-        if: steps.stamp_ash_cache.outcome == 'success'
+        if: always() && steps.stamp_ash_cache.outcome == 'success'
         uses: actions/cache/save@v4
         continue-on-error: true
         with:
