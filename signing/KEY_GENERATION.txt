@@ -1,0 +1,47 @@
+CHROMIUMOS MOBILE - CRIACAO DA CHAVE DE RELEASE
+================================================
+
+IMPORTANTE
+----------
+A chave de assinatura real e um segredo privado. Ela nao deve ser colocada no
+repositorio, em um arquivo ZIP publico, em logs, nem no codigo-fonte.
+
+Uma mesma chave deve ser mantida para todas as atualizacoes instaladas sobre a
+versao anterior. Gerar outra chave depois quebra a compatibilidade de atualizacao
+do Android, mesmo que o nome do APK e o applicationId sejam iguais.
+
+CRIAR UMA CHAVE LOCAL
+---------------------
+Execute em um computador com Java/keytool:
+
+keytool -genkeypair -v -keystore chromiumos-mobile-release.jks -alias chromiumos-mobile -keyalg RSA -keysize 4096 -validity 10000
+
+Guarde o arquivo chromiumos-mobile-release.jks e as senhas em local seguro.
+Nao o envie ao GitHub nem o coloque dentro deste repositorio.
+
+CONFIGURAR GITHUB ACTIONS
+-------------------------
+Cadastre os seguintes GitHub Actions Secrets no repositorio:
+
+ANDROID_KEYSTORE_BASE64
+  Conteudo Base64 do arquivo JKS. Linux: base64 -w 0 chromiumos-mobile-release.jks
+  macOS: base64 -i chromiumos-mobile-release.jks | tr -d '\n'
+
+ANDROID_KEYSTORE_PASSWORD
+  Senha do arquivo JKS.
+
+ANDROID_KEY_ALIAS
+  Neste exemplo: chromiumos-mobile
+
+ANDROID_KEY_PASSWORD
+  Senha da chave/alias.
+
+A rotina de release decodifica a chave somente durante o job e apaga o arquivo
+temporario ao final. O ZIP de documentacao contem somente arquivos TXT e nunca
+inclui o JKS nem o valor Base64.
+
+CHAVE DE ATUALIZACAO EXISTENTE
+------------------------------
+Se ja existir uma chave usada por uma versao instalada, reutilize exatamente
+essa chave original. Nao crie outra. Sem a chave original nao e possivel assinar
+uma atualizacao que o Android aceite como substituta da instalacao anterior.
