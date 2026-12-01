@@ -1,12 +1,10 @@
 name: Build and publish ChromiumOS Ash Android APK
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/build-android-chromeos-apk.yml'
   workflow_run:
-    workflows: ["Build ChromiumOS Ash ARM64 Runtime"]
+    workflows:
+      - "Build ChromiumOS Ash ARM64 Runtime"
+      - "Build ChromiumOS Ash ARM64 Runtime - Secondary"
     types: [completed]
     branches: [main]
 
@@ -25,10 +23,10 @@ jobs:
         with:
           ref: main
 
-      - name: Download real Ash ARM64 runtime from completed build
+      - name: Download real Ash ARM64 runtime from completed primary or secondary build
         uses: actions/download-artifact@v4
         with:
-          name: chromiumos-ash-arm64-linux-chromeos
+          name: ${{ github.event.workflow_run.name == 'Build ChromiumOS Ash ARM64 Runtime - Secondary' && 'chromiumos-ash-arm64-linux-chromeos-secondary' || 'chromiumos-ash-arm64-linux-chromeos' }}
           path: ${{ runner.temp }}/ash-runtime
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
