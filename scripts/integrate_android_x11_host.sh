@@ -117,7 +117,11 @@ asset_method = r'''    /** Returns true when the compiled ARM64 Ash runtime is i
             onProgress?.invoke(0.5, "Installing decompression support in Debian...")
             val installZstd = executeCommand(
                 "proot-distro login debian -- apt-get update && " +
-                    "proot-distro login debian -- apt-get install -y zstd dbus"
+                    "proot-distro login debian -- apt-get install -y zstd dbus libnss3 libatk1.0-0 " + 
+                    "libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 " +
+                    "libxdamage1 libxfixes3 libxrandr2 libgbm1 libpango-1.0-0 libcairo2 " +
+                    "libatspi2.0-0 libx11-xcb1 libx11-6 libxcb1 libxext6 libxrender1 " +
+                    "libfontconfig1 libfreetype6 libglib2.0-0 libdbus-1-3 libasound2"
             )
             if (installZstd.startsWith("Error:")) {
                 Log.e(TAG, "Could not install zstd/dbus in Debian: $installZstd")
