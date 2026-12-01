@@ -1,0 +1,22 @@
+FONTES E ATRIBUICOES
+====================
+
+Repositorios de trabalho copiados pelo proprietario:
+- https://github.com/768ull/maru
+- https://github.com/768ull/chromiumos
+- https://github.com/768ull/overlay-fydetab_duo-openfyde
+
+Fontes originais indicadas pela documentacao:
+- https://github.com/ClarityCafe/maru
+- https://github.com/arnoldthebat/chromiumos
+- https://github.com/openFyde/overlay-fydetab_duo-openfyde
+
+Licencas verificadas nos arquivos disponiveis:
+- maru: MIT License, copyright 2019 Kibo Hikari.
+- overlay-fydetab_duo-openfyde: BSD 3-Clause, copyright 2022 Fyde Innovations Limited.
+- chromiumos: o arquivo LICENSE nao foi encontrado na raiz da copia consultada.
+  Antes de copiar ou redistribuir arquivos desse repositorio, verificar a licenca
+  aplicavel aos arquivos individuais e manter seus avisos de copyright.
+
+Este projeto nao afirma ser oficial, nao e afiliado ao Google, Chromium, openFyde,
+FydeOS, Maru ou aos fabricantes do telefone.
