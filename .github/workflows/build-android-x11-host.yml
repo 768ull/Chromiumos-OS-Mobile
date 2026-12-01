@@ -43,7 +43,7 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Import pinned native X11 sources and libraries
+      - name: Import pinned native X11 sources, bootstrap and runtime
         env:
           DROIDDESK_SOURCE_DIR: ${{ runner.temp }}/droiddesk-host-source
         run: bash scripts/integrate_android_x11_host.sh
@@ -51,32 +51,17 @@ jobs:
       - name: Compile Android host APK
         run: gradle --no-daemon --stacktrace :app:assembleStandardDebug
 
-      - name: Verify X11 ARM64 libraries were packaged
+      - name: Verify native host and ARM64 bootstrap
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/standard/debug/app-standard-debug.apk"
           test -s "$APK"
           unzip -Z1 "$APK" | grep -q '^lib/arm64-v8a/libXlorie.so$'
-          unzip -Z1 "$APK" | grep -q '^lib/arm64-v8a/libproot.so
-          echo "This is a compile test only: the Ash chrome executable is not yet included."
-
-      - name: Report APK size
-        run: ls -lh app/build/outputs/apk/standard/debug/app-standard-debug.apk
-
-          unzip -Z1 "$APK" | grep -q '^assets/chromiumos/bootstrap-aarch64.zip
-          echo "This is a compile test only: no Ash binary/session is included."
-
-      - name: Report APK size
-        run: ls -lh app/build/outputs/apk/standard/debug/app-standard-debug.apk
-
-          unzip -Z1 "$APK" | grep -q '^classes.dex
-          echo "This is a compile test only: no Ash binary/session is included."
-
-      - name: Report APK size
-        run: ls -lh app/build/outputs/apk/standard/debug/app-standard-debug.apk
-
-          echo "Android X11 host, Termux ARM64 bootstrap and Linux runtime are packaged."
-          echo "This is a compile test only: no Ash binary/session is included."
+          unzip -Z1 "$APK" | grep -q '^lib/arm64-v8a/libproot.so$'
+          unzip -Z1 "$APK" | grep -q '^assets/chromiumos/bootstrap-aarch64.zip$'
+          unzip -Z1 "$APK" | grep -q '^classes.dex$'
+          echo "X11 native libraries and Termux ARM64 bootstrap are inside the APK."
+          echo "Compile test only: the ChromiumOS Ash chrome executable is not yet included."
 
       - name: Report APK size
         run: ls -lh app/build/outputs/apk/standard/debug/app-standard-debug.apk
