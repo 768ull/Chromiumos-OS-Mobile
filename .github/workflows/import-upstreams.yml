@@ -1,0 +1,67 @@
+name: Import upstream source snapshots
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Import the three owner-maintained source copies
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p upstream
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+
+          import_repo() {
+            local repo="$1"
+            local dest="$2"
+            echo "Importing $repo into $dest"
+            git clone --depth 1 "https://github.com/$repo.git" "$tmp/source"
+            rm -rf "$dest"
+            mkdir -p "$dest"
+            cp -a "$tmp/source/." "$dest/"
+            rm -rf "$dest/.git"
+            rm -rf "$tmp/source"
+          }
+
+          import_repo "768ull/maru" "upstream/maru"
+          import_repo "768ull/chromiumos" "upstream/chromiumos"
+          import_repo "768ull/overlay-fydetab_duo-openfyde" "upstream/overlay-fydetab_duo-openfyde"
+
+          cat > upstream/IMPORTED_SOURCES.txt <<'EOF'
+          Snapshot imports from owner-maintained GitHub repositories.
+          Source: https://github.com/768ull/maru
+          Source: https://github.com/768ull/chromiumos
+          Source: https://github.com/768ull/overlay-fydetab_duo-openfyde
+
+          These snapshots are source references. They are not copied into the APK.
+          Keep original license and copyright notices when modifying or redistributing.
+          Re-run this workflow to refresh the snapshots from the current default branches.
+          EOF
+
+      - name: Commit imported snapshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add upstream
+          if git diff --cached --quiet; then
+            echo "Upstream snapshots are already current."
+            exit 0
+          fi
+          git commit -m "Import ChromiumOS community source snapshots"
+          git push
