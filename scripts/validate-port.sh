@@ -9,6 +9,7 @@ required=(
   docs/LINUX_AND_TERMINAL.md
   docs/DEVICE_INFO_COLLECTION.md
   docs/SIGNING_SCOPE.md
+  docs/IMPLEMENTATION_STATUS.md
   app/build.gradle.kts
   app/src/main/AndroidManifest.xml
   app/src/main/java/org/chromiumos/mobile/MainActivity.java
