@@ -86,6 +86,7 @@ jobs:
           set -euo pipefail
           COMMIT="$(git -C .cache/chromium/src rev-parse HEAD)"
           echo "CHROMIUM_COMMIT=$COMMIT" >> "$GITHUB_ENV"
+          echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
           echo "Chromium source revision: $COMMIT"
 
       - name: Install minimal host dependencies for ARM64 linux-chromeos
@@ -113,14 +114,14 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .cache/chromium/src/out/chromeos-mobile-arm64
-          key: ash-arm64-v1-${{ env.CHROMIUM_COMMIT }}-${{ hashFiles('scripts/build_chromium_ash_arm64.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ash-arm64-v1-${{ steps.chromium_revision.outputs.commit }}-${{ hashFiles('scripts/build_chromium_ash_arm64.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ash-arm64-v1-${{ env.CHROMIUM_COMMIT }}-${{ hashFiles('scripts/build_chromium_ash_arm64.sh') }}-
+            ash-arm64-v1-${{ steps.chromium_revision.outputs.commit }}-${{ hashFiles('scripts/build_chromium_ash_arm64.sh') }}-
 
       - name: Prepare restored Ninja state
         if: steps.restore_ash_cache.outputs.cache-hit == 'true'
         env:
-          CHROMIUM_COMMIT: ${{ env.CHROMIUM_COMMIT }}
+          CHROMIUM_COMMIT: ${{ steps.chromium_revision.outputs.commit }}
         run: |
           set -euo pipefail
           SRC_DIR="$GITHUB_WORKSPACE/.cache/chromium/src"
@@ -155,7 +156,7 @@ jobs:
         id: stamp_ash_cache
         if: always() && (failure() || cancelled()) && steps.fetch_chromium.outcome == 'success'
         env:
-          CHROMIUM_COMMIT: ${{ env.CHROMIUM_COMMIT }}
+          CHROMIUM_COMMIT: ${{ steps.chromium_revision.outputs.commit }}
         run: |
           set -euo pipefail
           OUT_DIR="$GITHUB_WORKSPACE/.cache/chromium/src/out/chromeos-mobile-arm64"
@@ -172,7 +173,7 @@ jobs:
         continue-on-error: true
         with:
           path: .cache/chromium/src/out/chromeos-mobile-arm64
-          key: ash-arm64-v1-${{ env.CHROMIUM_COMMIT }}-${{ hashFiles('scripts/build_chromium_ash_arm64.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ash-arm64-v1-${{ steps.chromium_revision.outputs.commit }}-${{ hashFiles('scripts/build_chromium_ash_arm64.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload real Ash runtime payload
         uses: actions/upload-artifact@v4
