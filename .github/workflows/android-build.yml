@@ -1,0 +1,50 @@
+name: Android APK Build
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Build debug APK
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Create TXT-only signing ZIP
+        run: |
+          set -euo pipefail
+          mkdir -p dist/signing-text
+          cp signing/*.txt dist/signing-text/
+          (cd dist/signing-text && zip -9 -q ../chromiumos-mobile-signing-text.zip ./*.txt)
+          unzip -l dist/chromiumos-mobile-signing-text.zip
+
+      - name: Upload APK and signing documentation
+        uses: actions/upload-artifact@v4
+        with:
+          name: chromiumos-mobile-debug-and-signing-docs
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            dist/chromiumos-mobile-signing-text.zip
+          if-no-files-found: error
+          retention-days: 14
