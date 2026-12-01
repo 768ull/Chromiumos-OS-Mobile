@@ -8,13 +8,13 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "org.chromiumos.mobile"
+        applicationId = "org.chromiumos.mobile.ash"
         minSdk = 29
         // Kept below Android 10 to preserve the executable-userland model
         // used by Termux-style rootless Linux. Validate Android 14 behavior on-device.
         targetSdk = 28
-        versionCode = providers.gradleProperty("VERSION_CODE").orElse("1").get().toInt()
-        versionName = providers.gradleProperty("VERSION_NAME").orElse("0.1.0").get()
+        versionCode = providers.gradleProperty("VERSION_CODE").orElse("2").get().toInt()
+        versionName = providers.gradleProperty("VERSION_NAME").orElse("0.2.0").get()
     }
 
     flavorDimensions += "installation"
