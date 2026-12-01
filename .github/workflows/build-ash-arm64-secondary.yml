@@ -135,6 +135,11 @@ jobs:
             exit 1
           fi
 
+      - name: Download ARM64 Debian sysroot before publishing the shared snapshot
+        if: steps.dedupe.outputs.skip != 'true'
+        working-directory: .cache/chromium/src
+        run: python3 build/linux/sysroot_scripts/install-sysroot.py --arch=arm64
+
       - name: Save refreshed shared download snapshot
         if: steps.dedupe.outputs.skip != 'true' && steps.restore_source_cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
