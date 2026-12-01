@@ -1,32 +1,46 @@
-# Infinix X6882 native board port
+# Perfil do Infinix HOT 50 (X6882) — aparelho hospedeiro
 
-| Item | Target |
+| Item | Referência inicial |
 |---|---|
-| Device | Infinix HOT 50 (X6882) |
+| Dispositivo | Infinix HOT 50 (X6882) |
 | SoC | MediaTek MT6789 / Helio G100 |
 | CPU | ARM64, Cortex-A76 + Cortex-A55 |
 | GPU | ARM Mali-G57 MC2 |
-| Display | 1080 × 2460, touchscreen |
-| Board name | `infinix-x6882` |
-| ChromiumOS architecture | `arm64` |
+| Tela | 1080 × 2460, touchscreen |
+| Android informado | Android 14 |
+| ABI esperada | `arm64-v8a` |
 
-This is a native ChromiumOS board port. The target is to boot ChromiumOS directly on the phone; Android is not the host UI and an APK is not the product.
+Este é o perfil de **um Android hospedeiro**, não uma configuração de placa para inicializar ChromiumOS diretamente.
 
-## How the three supplied repositories are used
+## Regra de arquitetura
 
-1. `upstream/maru`: distribution and ChromiumOS build/overlay conventions. Its existing Maru board is not the X6882 board.
-2. `upstream/chromiumos`: package and board configuration references. The checked-in overlay is not an X6882 device port.
-3. `upstream/overlay-fydetab_duo-openfyde`: ARM64 tablet/touch/BSP organization and ChromiumOS tablet configuration examples. It targets Rockchip RK3588, so its kernel config, device tree and drivers must not be installed on MT6789.
+O Android permanece responsável pelo kernel Linux em execução, pelos módulos do fabricante, pelo HAL e pelos serviços de hardware da Infinix/MediaTek. O APK não pode carregar livremente drivers de kernel nem substituir os módulos do fabricante.
 
-## Native user experience to retain
+O aplicativo deve acessar:
+- tela e eventos de toque pelas APIs Android;
+- áudio pelas APIs Android;
+- rede pelas APIs Android;
+- arquivos por Storage Access Framework / armazenamento privado;
+- câmera e sensores pelas APIs Android, com permissões e consentimento;
+- teclado físico, mouse e demais dispositivos de entrada pelos mecanismos Android.
 
-Build the upstream ChromiumOS desktop and Ash shell: launcher/app list, shelf, status area, quick settings, Files, browser, settings and touch/tablet behaviors. Do not replace them with an Android launcher. Keep Crosh and the ChromeOS Terminal entry point. Keep the Linux/Portage host environment and add Crostini components only when the device kernel can provide a supported virtualization backend.
+Um sistema Linux convidado verá dispositivos virtuais ou pontes explícitas. Ele não herdará automaticamente os drivers Android, HALs ou acesso direto ao Mali/MediaTek.
 
-## Current engineering state
+## Virtualização: ainda não presumida
 
-- Board overlay skeleton: added in `overlay/`.
-- ChromiumOS public manifest/build flow: scripted in `scripts/build-chromiumos.sh`.
-- Linux/Crostini component plan: `docs/LINUX_AND_TERMINAL.md`.
-- Kernel source and boot integration: blocked; see `KERNEL_PORT_STATUS.md`.
+O aplicativo coleta indícios de:
+- suporte de sistema ao Android Virtualization Framework;
+- nós `/dev/kvm` e `/dev/gzvm`;
+- leitura/escrita aparente desses nós;
+- ABI, versão Android, touchscreen e espaço disponível.
 
-A successful generic ARM64 package build is not proof that the phone can boot. Do not flash a generic image to the X6882.
+Esses indícios não garantem acesso real ao hypervisor. O AVF usa APIs de sistema e permissões restritas; `/dev/kvm` ou `/dev/gzvm` pode estar ausente ou bloqueado por permissões/SELinux. Só um teste real no aparelho pode validar o backend.
+
+## Origem dos dados de kernel
+
+Os repositórios Android/LineageOS e os binários de kernel investigados anteriormente permanecem como referências para descobrir versão, módulos e compatibilidade. Um `Image.gz`, DTB ou conjunto de módulos pré-compilados não equivale a uma árvore completa de código-fonte, nem autoriza instalar esse kernel dentro do APK.
+
+Veja:
+- [Situação do kernel de referência](KERNEL_PORT_STATUS.md)
+- [Arquitetura Android hospedeira](../../docs/ANDROID_HOST_ARCHITECTURE.md)
+- [Coleta de informações do aparelho](../../docs/DEVICE_INFO_COLLECTION.md)
