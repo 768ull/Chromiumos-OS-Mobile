@@ -8,7 +8,7 @@ O workflow **Collect ChromiumOS Android Port Sources** baixa diretórios origina
 
 ## Camada Android integrada
 
-O aplicativo agora hospeda uma superfície X11 nativa, encaminha toque/teclado e inclui o bootstrap Termux ARM64. A Activity usa o AshSessionController, que instala o runtime Chromium/Ash dentro de Debian ARM64/PRoot e inicia o processo real quando o payload está no APK. O projeto não desenha uma interface de Chromebook substituta.
+O aplicativo agora hospeda uma superfície X11 nativa, encaminha toque/teclado e inclui o bootstrap Termux ARM64. Um serviço Android em primeiro plano mantém o AshSessionController ativo; ele instala o runtime Chromium/Ash dentro de Debian ARM64/PRoot e inicia o processo real quando o payload está no APK. O projeto não desenha uma interface de Chromebook substituta.
 
 O teste anterior [Build Android X11 Host Integration](https://github.com/768ull/Chromiumos-OS-Mobile/actions/runs/46610984949) compilou o servidor X11 e o bootstrap. A integração nova da Activity/controlador está passando por nova compilação.
 
