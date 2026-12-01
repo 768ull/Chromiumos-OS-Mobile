@@ -1,0 +1,39 @@
+CHROMIUMOS MOBILE - VERIFICACAO DE ASSINATURA
+===============================================
+
+FERRAMENTA
+----------
+Use apksigner, incluida no Android SDK Build Tools.
+
+VERIFICAR ASSINATURA V1, V2 E V3
+--------------------------------
+apksigner verify --verbose --print-certs app-release.apk
+
+A saida deve indicar true para os esquemas V1, V2 e V3, quando habilitados e
+suportados pela versao da ferramenta. Confira tambem o SHA-256 do certificado.
+
+VERIFICAR V4
+------------
+A assinatura V4 fica no arquivo complementar .idsig:
+
+apksigner verify --verbose --print-certs --v4-signature-file app-release.apk.idsig app-release.apk
+
+Confirme que o arquivo .idsig existe e que a verificacao V4 termina sem erro.
+Nao renomeie nem altere o APK depois de assina-lo.
+
+INTEGRIDADE DO ARQUIVO
+---------------------
+sha256sum app-release.apk
+sha256sum app-release.apk.idsig
+
+Guarde os hashes junto com a publicacao para detectar alteracoes acidentais.
+
+ATUALIZACAO
+-----------
+Para instalar por cima de uma versao anterior:
+- applicationId deve continuar org.chromiumos.mobile;
+- versionCode deve aumentar;
+- a chave/certificado de assinatura deve ser o mesmo da instalacao anterior;
+- o APK precisa ser valido para a versao Android de destino.
+
+Nunca publique a senha, o JKS ou o conteudo Base64 da chave nos logs.
