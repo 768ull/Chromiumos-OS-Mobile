@@ -7,6 +7,11 @@ OVERLAY="$BOARD/overlay"
 test -s "$ROOT/README.md"
 test -s "$BOARD/README.md"
 test -s "$BOARD/KERNEL_PORT_STATUS.md"
+test -s "$BOARD/DEVICE_SOURCES.md"
+test -s "$ROOT/docs/LINUX_AND_TERMINAL.md"
+test -s "$ROOT/docs/BUILDING_NATIVE_IMAGE.md"
+test -s "$ROOT/docs/DEVICE_INFO_COLLECTION.md"
+test -s "$ROOT/assets/branding/chromiumos-mobile-icon.svg"
 test -s "$OVERLAY/metadata/layout.conf"
 test -s "$OVERLAY/toolchain.conf"
 test -s "$OVERLAY/profiles/base/parent"
@@ -21,4 +26,5 @@ if grep -R -n 'assembleDebug\|assembleRelease\|Android APK Build' "$ROOT/.github
   exit 1
 fi
 bash -n "$ROOT/scripts/build-chromiumos.sh"
+bash -n "$ROOT/scripts/collect-x6882-facts.sh"
 echo "Validação estática do porte nativo concluída."
