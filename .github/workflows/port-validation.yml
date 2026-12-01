@@ -1,0 +1,22 @@
+name: Native ChromiumOS Port Validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate native board port
+        run: |
+          chmod +x scripts/*.sh
+          scripts/validate-port.sh
