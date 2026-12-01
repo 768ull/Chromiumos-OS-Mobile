@@ -138,6 +138,18 @@ jobs:
             .cache/apt-archives
           key: chromium-source-arm64-v1-${{ steps.chromium_revision.outputs.commit }}-${{ hashFiles('scripts/fetch_chromium_ash.sh') }}
 
+      - name: Start the independent Ash ARM64 compilation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_CACHE_KEY: chromium-source-arm64-v1-${{ steps.chromium_revision.outputs.commit }}-${{ hashFiles('scripts/fetch_chromium_ash.sh') }}
+        run: |
+          set -euo pipefail
+          gh workflow run build-ash-arm64-secondary.yml --ref main \
+            -f source_cache_key="$SOURCE_CACHE_KEY" \
+            -f source_run_id="$GITHUB_RUN_ID" || {
+              echo "Secondary dispatch did not start; the completion-trigger fallback will handle it."
+            }
+
       - name: Restore previous Ninja build outputs
         id: restore_ash_cache
         uses: actions/cache/restore@v4
