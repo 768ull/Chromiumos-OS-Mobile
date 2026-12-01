@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/build-android-apk.yml'
+      - '.github/workflows/collect-port-sources.yml'
       - 'scripts/**'
       - 'source/**'
       - 'docs/**'
@@ -22,22 +23,31 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Validate shell scripts
         run: |
           set -euo pipefail
+          bash -n scripts/fetch_port_components.sh
           bash -n scripts/fetch_chromium_ash.sh
           bash -n scripts/build_chromium_ash_arm64.sh
           bash -n scripts/fetch_chromeos_platform_sources.sh
           bash -n scripts/run_chromium_ash.sh
+
       - name: Validate source-port files
         run: |
           set -euo pipefail
           test -s source/README.md
           test -s source/UPSTREAM_COMPONENTS.md
+          test -s source/ANDROID_PORT_COMPONENTS.md
           test -s docs/CHROMEOS_ANDROID_PORT.md
+          test -s docs/BUILD_APK.md
+          test -s .github/workflows/collect-port-sources.yml
           grep -q 'chromium.googlesource.com/chromium/src.git' source/README.md
           grep -q 'target_os = "chromeos"' scripts/build_chromium_ash_arm64.sh
           grep -q 'target_cpu = "arm64"' scripts/build_chromium_ash_arm64.sh
-          echo "Fontes originais e scripts do porte presentes."
+          grep -q 'DROIDDESK_PIN' scripts/fetch_port_components.sh
+          grep -q 'workflow_dispatch' .github/workflows/collect-port-sources.yml
+          echo "Fontes originais, scripts e workflow de coleta presentes."
+
       - name: Report validation scope
         run: echo "Workflow valida somente os fontes do porte; não compila nem publica APK genérico."
