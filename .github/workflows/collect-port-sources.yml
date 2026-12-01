@@ -1,0 +1,42 @@
+name: Collect ChromiumOS Android Port Sources
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collect-open-source-components:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Check available space
+        run: |
+          set -euo pipefail
+          df -h
+          # The job collects selected source paths only. It does not build Chromium.
+          test "$(df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}')" -gt 5000000
+
+      - name: Fetch upstream source components
+        run: bash scripts/fetch_port_components.sh "$RUNNER_TEMP/chromiumos-port-sources"
+
+      - name: Package source bundle
+        run: |
+          set -euo pipefail
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/chromiumos-android-port-sources.tar.gz" chromiumos-port-sources
+          sha256sum "$RUNNER_TEMP/chromiumos-android-port-sources.tar.gz" > "$RUNNER_TEMP/chromiumos-android-port-sources.tar.gz.sha256"
+          ls -lh "$RUNNER_TEMP/chromiumos-android-port-sources.tar.gz"*
+
+      - name: Upload collected source bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: chromiumos-android-port-sources
+          path: |
+            \${{ runner.temp }}/chromiumos-android-port-sources.tar.gz
+            \${{ runner.temp }}/chromiumos-android-port-sources.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 7
