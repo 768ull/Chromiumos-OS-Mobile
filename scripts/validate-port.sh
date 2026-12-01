@@ -29,11 +29,13 @@ required=(
   gradle.properties
   .github/workflows/build-android-apk.yml
   .github/workflows/build-android-x11-host.yml
+  .github/workflows/build-ash-arm64.yml
   .github/workflows/collect-port-sources.yml
   scripts/fetch_port_components.sh
   scripts/integrate_android_x11_host.sh
   scripts/fetch_chromium_ash.sh
   scripts/build_chromium_ash_arm64.sh
+  scripts/package_ash_runtime.sh
   scripts/fetch_chromeos_platform_sources.sh
   scripts/run_chromium_ash.sh
 )
@@ -41,12 +43,12 @@ for path in "${required[@]}"; do
   test -s "$ROOT/$path" || { echo "Arquivo obrigatório ausente: $path" >&2; exit 1; }
 done
 
-bash -n "$ROOT/scripts/fetch_port_components.sh"
-bash -n "$ROOT/scripts/integrate_android_x11_host.sh"
-bash -n "$ROOT/scripts/fetch_chromium_ash.sh"
-bash -n "$ROOT/scripts/build_chromium_ash_arm64.sh"
-bash -n "$ROOT/scripts/fetch_chromeos_platform_sources.sh"
-bash -n "$ROOT/scripts/run_chromium_ash.sh"
+for script in \
+  fetch_port_components.sh integrate_android_x11_host.sh fetch_chromium_ash.sh \
+  build_chromium_ash_arm64.sh package_ash_runtime.sh \
+  fetch_chromeos_platform_sources.sh run_chromium_ash.sh; do
+  bash -n "$ROOT/scripts/$script"
+done
 
 grep -q 'com.android.application' "$ROOT/app/build.gradle.kts"
 grep -q 'org.jetbrains.kotlin.android' "$ROOT/app/build.gradle.kts"
@@ -58,8 +60,9 @@ grep -q '/dev/gzvm' "$ROOT/app/src/main/java/org/chromiumos/mobile/runtime/Runti
 grep -q 'workflow_dispatch' "$ROOT/.github/workflows/build-android-apk.yml"
 grep -q 'workflow_dispatch' "$ROOT/.github/workflows/collect-port-sources.yml"
 grep -q 'workflow_dispatch' "$ROOT/.github/workflows/build-android-x11-host.yml"
-grep -q 'linux-chromeos' "$ROOT/docs/ANDROID_HOST_ARCHITECTURE.md"
+grep -q 'workflow_dispatch' "$ROOT/.github/workflows/build-ash-arm64.yml"
+grep -q 'ozone_platform_x11 = true' "$ROOT/scripts/build_chromium_ash_arm64.sh"
 grep -q 'chromium/src/ash' "$ROOT/source/ANDROID_PORT_COMPONENTS.md"
 
-echo "Validação estática das fontes ChromiumOS e da integração Android X11 concluída."
-echo "O APK final ainda depende do binário Ash ARM64 e dos backends ChromeOS."
+echo "Validação estática da coleta upstream, host Android X11 e build Ash ARM64 concluída."
+echo "A validação não substitui a compilação/teste do Chrome/Ash no aparelho."
