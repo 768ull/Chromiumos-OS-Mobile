@@ -6,9 +6,9 @@ OUT_DIR="${CHROMIUM_OUT_DIR:-$SOURCE_ROOT/src/out/chromeos-mobile-arm64}"
 CHROME_BIN="${CHROMIUM_BINARY:-$OUT_DIR/chrome}"
 WIDTH="${ASH_WIDTH:-1080}"
 HEIGHT="${ASH_HEIGHT:-2400}"
-PROFILE_DIR"="${ASH_PROFILE_DIR:-$HOME/.local/share/chromiumos-mobile-ash}"
+PROFILE_DIR="${ASH_PROFILE_DIR:-$HOME/.local/share/chromiumos-mobile-ash}"
 if [[ ! -x "$CHROME_BIN" ]]; then
-  echo "Binario Ash/Chrome ausente: $CHROME_BIN" >&2
+  echo "Binário Ash/Chrome ausente: $CHROME_BIN" >&2
   echo "Compile primeiro com scripts/build_chromium_ash_arm64.sh." >&2
   exit 2
 fi
