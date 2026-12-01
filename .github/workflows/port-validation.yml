@@ -1,4 +1,4 @@
-name: Native ChromiumOS Port Validation
+name: Android Host Project Validation
 
 on:
   push:
@@ -16,7 +16,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Validate native board port
+      - name: Validate Android host architecture
         run: |
           chmod +x scripts/*.sh
           scripts/validate-port.sh
