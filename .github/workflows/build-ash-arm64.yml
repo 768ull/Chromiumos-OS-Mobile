@@ -1,0 +1,66 @@
+name: Build ChromiumOS Ash ARM64 Runtime
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux-chromeos-arm64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - name: Expand temporary build disk
+        uses: easimon/maximize-build-space@c28619d8999a147d5e09c1199f84ff6af6ad5794
+        with:
+          root-reserve-mb: 1024
+          temp-reserve-mb: 512
+          swap-size-mb: 4096
+          remove-dotnet: 'true'
+          remove-android: 'true'
+          remove-haskell: 'true'
+          remove-codeql: 'true'
+          remove-docker-images: 'true'
+
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Check build capacity
+        run: |
+          set -euo pipefail
+          df -h
+          free -h
+          AVAILABLE_KB="$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR==2 {print $4}')"
+          echo "Available workspace: $((AVAILABLE_KB / 1024)) MB"
+          if [ "$AVAILABLE_KB" -lt 45000000 ]; then
+            echo "The expanded runner has less than 45 GB free; refusing a likely-to-fail Chromium checkout." >&2
+            exit 1
+          fi
+
+      - name: Fetch Chromium and ChromeOS dependencies
+        run: bash scripts/fetch_chromium_ash.sh
+
+      - name: Install Linux build dependencies
+        working-directory: .cache/chromium/src
+        run: ./build/install-build-deps.sh --no-prompt
+
+      - name: Build real ChromeOS Ash for ARM64 (linux-chromeos/X11)
+        env:
+          NINJA_BUILD_JOBS: '2'
+        run: bash scripts/build_chromium_ash_arm64.sh
+
+      - name: Package ARM64 Ash runtime payload
+        env:
+          CHROMIUM_OUT_DIR: ${{ github.workspace }}/.cache/chromium/src/out/chromeos-mobile-arm64
+        run: bash scripts/package_ash_runtime.sh "$RUNNER_TEMP/ash-runtime-arm64.tar.zst"
+
+      - name: Upload real Ash runtime payload
+        uses: actions/upload-artifact@v4
+        with:
+          name: chromiumos-ash-arm64-linux-chromeos
+          path: |
+            ${{ runner.temp }}/ash-runtime-arm64.tar.zst
+            ${{ runner.temp }}/ash-runtime-arm64.tar.zst.sha256
+          if-no-files-found: error
+          retention-days: 14
