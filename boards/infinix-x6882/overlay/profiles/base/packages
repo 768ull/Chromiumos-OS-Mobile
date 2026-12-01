@@ -1,0 +1,8 @@
+# Crostini host-side components. These are upstream ChromiumOS packages.
+*chromeos-base/crosvm
+*chromeos-base/vm_host_tools
+*chromeos-base/crostini_client
+*chromeos-base/sommelier
+# Guest-side components used by Termina/container integration.
+*chromeos-base/vm_guest_tools
+*chromeos-base/termina_container_tools
