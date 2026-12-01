@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#06142f"/>
+      <stop offset="1" stop-color="#020a1d"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#28c9ff"/>
+      <stop offset="1" stop-color="#0757ed"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#54f2d3"/>
+      <stop offset="1" stop-color="#00a987"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8e9c"/>
+      <stop offset="1" stop-color="#e91d58"/>
+    </linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe36d"/>
+      <stop offset="1" stop-color="#ff8b00"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="496" height="496" rx="104" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="204" fill="none" stroke="#087cff" stroke-width="7" opacity=".95"/>
+  <circle cx="256" cy="256" r="164" fill="none" stroke="#073b9b" stroke-width="2" opacity=".8"/>
+  <path d="M256 94 A162 162 0 0 0 94 256 L172 256 A84 84 0 0 1 256 172 Z" fill="url(#blue)"/>
+  <path d="M256 94 A162 162 0 0 1 418 256 L340 256 A84 84 0 0 0 256 172 Z" fill="url(#green)"/>
+  <path d="M94 256 A162 162 0 0 0 256 418 L256 340 A84 84 0 0 1 172 256 Z" fill="url(#red)"/>
+  <path d="M418 256 A162 162 0 0 1 256 418 L256 340 A84 84 0 0 0 340 256 Z" fill="url(#orange)"/>
+  <circle cx="256" cy="256" r="84" fill="#071631" stroke="#0b2c6f" stroke-width="5"/>
+  <circle cx="256" cy="256" r="58" fill="none" stroke="#13a8ff" stroke-width="8"/>
+  <circle cx="256" cy="256" r="37" fill="none" stroke="#4bd8ff" stroke-width="7"/>
+  <path d="M244 218 C236 216 230 223 231 233 L237 283 L216 268 C209 263 200 266 197 274 C195 280 198 286 203 291 L246 335 C254 343 265 346 275 341 L300 328 C311 322 317 311 316 298 L312 260 C311 250 303 245 295 249 C290 251 287 256 288 263 L283 247 C280 238 270 235 263 241 C258 245 257 251 259 258 L254 228 C253 222 249 219 244 218 Z" fill="#f6fbff" stroke="#b7ddff" stroke-width="3" stroke-linejoin="round"/>
+  <g fill="#fff">
+    <rect x="126" y="166" width="25" height="25" rx="6"/>
+    <rect x="160" y="166" width="25" height="25" rx="6"/>
+    <rect x="126" y="200" width="25" height="25" rx="6"/>
+    <rect x="160" y="200" width="25" height="25" rx="6"/>
+    <path d="M333 174 h30 l10 10 h32 a7 7 0 0 1 7 7 v28 a8 8 0 0 1-8 8 h-71 a8 8 0 0 1-8-8 v-37 a8 8 0 0 1 8-8z"/>
+    <rect x="127" y="319" width="57" height="49" rx="7" fill="none" stroke="#fff" stroke-width="9"/>
+    <circle cx="139" cy="331" r="4"/>
+    <circle cx="151" cy="331" r="4"/>
+    <circle cx="163" cy="331" r="4"/>
+    <path d="M359 319 l8 9 13-1 4 12 11 7-5 12 5 12-11 7-4 12-13-1-8 9-8-9-13 1-4-12-11-7 5-12-5-12 11-7 4-12 13 1z"/>
+    <circle cx="359" cy="358" r="14" fill="#ff8b00"/>
+  </g>
+</svg>
