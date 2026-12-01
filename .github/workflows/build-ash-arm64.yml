@@ -21,9 +21,9 @@ jobs:
       - name: Expand temporary build disk
         uses: easimon/maximize-build-space@c28619d8999a147d5e09c1199f84ff6af6ad5794
         with:
-          root-reserve-mb: 1024
+          root-reserve-mb: 8192
           temp-reserve-mb: 512
-          swap-size-mb: 4096
+          swap-size-mb: 2048
           remove-dotnet: 'true'
           remove-android: 'true'
           remove-haskell: 'true'
@@ -38,19 +38,41 @@ jobs:
           set -euo pipefail
           df -h
           free -h
-          AVAILABLE_KB="$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR==2 {print $4}')"
-          echo "Available workspace: $((AVAILABLE_KB / 1024)) MB"
-          if [ "$AVAILABLE_KB" -lt 45000000 ]; then
-            echo "The expanded runner has less than 45 GB free; refusing a likely-to-fail Chromium checkout." >&2
+          ROOT_KB="$(df -Pk / | awk 'NR==2 {print $4}')"
+          WORKSPACE_KB="$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR==2 {print $4}')"
+          echo "Root free: $((ROOT_KB / 1024)) MB"
+          echo "Workspace free: $((WORKSPACE_KB / 1024)) MB"
+          if [ "$ROOT_KB" -lt 6000000 ]; then
+            echo "Less than 6 GB remains on / for apt and system packages." >&2
+            exit 1
+          fi
+          if [ "$WORKSPACE_KB" -lt 80000000 ]; then
+            echo "Less than 80 GB remains in the Chromium build workspace." >&2
             exit 1
           fi
 
       - name: Fetch Chromium and ChromeOS dependencies
         run: bash scripts/fetch_chromium_ash.sh
 
-      - name: Install Linux build dependencies
+      - name: Install minimal host dependencies for ARM64 linux-chromeos
         working-directory: .cache/chromium/src
-        run: ./build/install-build-deps.sh --no-prompt
+        run: |
+          set -euo pipefail
+          ./build/install-build-deps.sh --no-prompt --no-arm --no-android --no-nacl --no-syms --no-backwards-compatible --no-chromeos-fonts
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/*
+          df -h /
+          df -h "$GITHUB_WORKSPACE"
+          ROOT_KB="$(df -Pk / | awk 'NR==2 {print $4}')"
+          WORKSPACE_KB="$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR==2 {print $4}')"
+          if [ "$ROOT_KB" -lt 4000000 ]; then
+            echo "Less than 4 GB remains on / after installing build dependencies." >&2
+            exit 1
+          fi
+          if [ "$WORKSPACE_KB" -lt 50000000 ]; then
+            echo "Less than 50 GB remains for ARM64 Chromium object files." >&2
+            exit 1
+          fi
 
       - name: Build real ChromeOS Ash for ARM64 (linux-chromeos/X11)
         env:
