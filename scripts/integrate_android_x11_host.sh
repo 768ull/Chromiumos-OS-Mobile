@@ -80,7 +80,7 @@ start = source.find('    fun startSession(')
 end = source.find('    fun stopSession()', start)
 if start < 0 or end < 0:
     raise SystemExit("LinuxRuntime: session block not found; upstream changed")
-ash_session = r'''    /** Start the original ChromiumOS Ash shell inside the native Android X11 server. */
+ash_session = r'''    /** Start the original ChromiumOS Ash shell inside Android X11 via Debian/glibc. */
     fun startAshSession(width: Int = 1080, height: Int = 2460): Boolean {
         setupBootstrap()
         extractBootstrapIfNeeded(context)
@@ -95,98 +95,97 @@ ash_session = r'''    /** Start the original ChromiumOS Ash shell inside the nat
         patchElfRunpaths(prefixDir)
         ensureSocketHookPrebuilt()
 
-        val chrome = File(binDir, "chrome")
-        if (!chrome.canExecute()) {
-            Log.e(TAG, "Ash executable missing: ${chrome.absolutePath}")
+        // Chromium's linux-chromeos binary is a glibc Linux executable.
+        // Termux itself uses Android/Bionic, so Ash must run in Debian ARM64
+        // through PRoot while the X11 server remains an Android process.
+        if (!installMinimalDebian { progress, message ->
+                Log.i(TAG, "Preparing Debian for Ash (${(progress * 100).toInt()}%): $message")
+            }) {
+            Log.e(TAG, "Debian ARM64/PRoot could not be prepared")
+            return false
+        }
+
+        val rootfsCandidates = listOf(
+            File(prefixDir, "var/lib/proot-distro/containers/debian/rootfs"),
+            File(prefixDir, "var/lib/proot-distro/installed-rootfs/debian"),
+        )
+        val debianRootfs = rootfsCandidates.firstOrNull { it.isDirectory }
+        if (debianRootfs == null) {
+            Log.e(TAG, "Debian rootfs directory was not found after installation")
+            return false
+        }
+
+        val chromeInDebian = File(debianRootfs, "usr/bin/chrome")
+        if (!chromeInDebian.isFile) {
+            Log.e(TAG, "Ash executable missing in Debian: ${chromeInDebian.absolutePath}")
+            return false
+        }
+
+        val prootDistro = File(binDir, "proot-distro")
+        if (!prootDistro.canExecute()) {
+            Log.e(TAG, "proot-distro is not executable in Termux")
             return false
         }
 
         File(tmpDir, ".X11-unix").mkdirs()
+        File(tmpDir, "proot").mkdirs()
         homeDir.mkdirs()
 
-        val dbusSocket = File(tmpDir, "dbus-session")
-        dbusProcess?.destroyForcibly()
-        dbusProcess = null
-        dbusSocket.delete()
-        val dbusBin = File(binDir, "dbus-daemon")
-        if (dbusBin.canExecute()) {
-            try {
-                val dbusConfig = File(tmpDir, "dbus-session.conf")
-                dbusConfig.writeText(
-                    """
-                    <!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
-                     "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
-                    <busconfig>
-                      <type>session</type>
-                      <keep_umask/>
-                      <listen>unix:path=${dbusSocket.absolutePath}</listen>
-                      <auth>EXTERNAL</auth>
-                      <policy context="default">
-                        <allow send_destination="*" eavesdrop="true"/>
-                        <allow eavesdrop="true"/>
-                        <allow own="*"/>
-                      </policy>
-                    </busconfig>
-                    """.trimIndent() + "\n",
-                )
-                val bus = ProcessBuilder(
-                    dbusBin.absolutePath,
-                    "--config-file=${dbusConfig.absolutePath}",
-                    "--nofork",
-                    "--nopidfile",
-                )
-                    .directory(homeDir)
-                    .redirectErrorStream(true)
-                    .also { builder ->
-                        builder.environment().clear()
-                        builder.environment().putAll(getTermuxEnv())
-                    }
-                    .start()
-                dbusProcess = bus
-                Thread {
-                    runCatching {
-                        bus.inputStream.bufferedReader().forEachLine {
-                            Log.d(TAG, "ASH-DBUS: $it")
-                        }
-                    }
-                }.start()
-
-                val deadline = System.currentTimeMillis() + 2_000
-                while (!dbusSocket.exists() && bus.isAlive && System.currentTimeMillis() < deadline) {
-                    Thread.sleep(20)
-                }
-                if (!dbusSocket.exists() || !bus.isAlive) {
-                    Log.e(TAG, "Ash session D-Bus did not become ready")
-                    bus.destroyForcibly()
-                    dbusProcess = null
-                    return false
-                }
-            } catch (error: Exception) {
-                Log.e(TAG, "Could not start session D-Bus for Ash", error)
-                dbusProcess?.destroyForcibly()
-                dbusProcess = null
+        // The Debian base may not include the D-Bus session launcher by default.
+        val dbusRunner = File(debianRootfs, "usr/bin/dbus-run-session")
+        if (!dbusRunner.exists()) {
+            val installDbus = executeCommand(
+                "proot-distro login debian -- apt-get update && " +
+                    "proot-distro login debian -- apt-get install -y dbus"
+            )
+            if (installDbus.startsWith("Error:") || !dbusRunner.exists()) {
+                Log.e(TAG, "Could not install dbus-run-session in Debian: $installDbus")
                 return false
             }
-        } else {
-            Log.e(TAG, "dbus-daemon missing from Termux bootstrap")
-            return false
         }
 
-        val profile = File(homeDir, ".config/chromiumos-ash")
+        val profile = File(debianRootfs, "root/.config/chromiumos-ash")
         profile.mkdirs()
-        val command = listOf(
-            chrome.absolutePath,
+
+        val command = mutableListOf(
+            prootDistro.absolutePath,
+            "login",
+            "debian",
+            "--bind",
+            "${tmpDir.absolutePath}:/tmp",
+            "--env",
+            "PROOT_TMP_DIR=${File(tmpDir, "proot").absolutePath}",
+            "--env",
+            "PROOT_LOADER=${File(prefixDir, "libexec/proot/loader").absolutePath}",
+            "--env",
+            "PROOT_LOADER_32=${File(prefixDir, "libexec/proot/loader32").absolutePath}",
+            "--",
+            "env",
+            "DISPLAY=:0",
+            "XDG_RUNTIME_DIR=/tmp",
+            "HOME=/root",
+            "LANG=en_US.UTF-8",
+            "TERM=xterm-256color",
+            "dbus-run-session",
+            "--",
+            "/usr/bin/chrome",
             "--ozone-platform=x11",
             "--enable-features=UseOzonePlatform",
             "--no-first-run",
             "--no-default-browser-check",
-            "--user-data-dir=${profile.absolutePath}",
+            "--user-data-dir=/root/.config/chromiumos-ash",
             "--ash-host-window-bounds=0+0-${width}x${height}",
             "--use-system-clipboard",
             "--ash-debug-shortcuts",
             "--disable-dev-shm-usage",
             "--password-store=basic",
             "--login-manager",
+            // PRoot cannot provide Linux user namespaces/seccomp sandboxing.
+            // The process remains under the Android app UID/SELinux sandbox.
+            "--no-sandbox",
+            // Safe initial renderer fallback; Mali hardware acceleration still needs a bridge.
+            "--use-gl=angle",
+            "--use-angle=swiftshader",
         )
 
         return try {
@@ -198,25 +197,21 @@ ash_session = r'''    /** Start the original ChromiumOS Ash shell inside the nat
                     builder.environment().putAll(getTermuxEnv())
                     builder.environment()["DISPLAY"] = ":0"
                     builder.environment()["XDG_RUNTIME_DIR"] = tmpDir.absolutePath
-                    builder.environment()["DBUS_SESSION_BUS_ADDRESS"] =
-                        "unix:path=${dbusSocket.absolutePath}"
                 }
                 .start()
             sessionProcess = process
             Thread {
                 runCatching {
                     process.inputStream.bufferedReader().forEachLine {
-                        Log.d(TAG, "ASH: $it")
+                        Log.d(TAG, "ASH/DEBIAN: $it")
                     }
                 }
             }.start()
-            Log.i(TAG, "Started original ChromeOS Ash process pid=${process.pid()}")
+            Log.i(TAG, "Started original ChromiumOS Ash inside Debian/PRoot")
             true
         } catch (error: Exception) {
-            Log.e(TAG, "Could not start ChromiumOS Ash", error)
+            Log.e(TAG, "Could not start ChromiumOS Ash in Debian", error)
             sessionProcess = null
-            dbusProcess?.destroyForcibly()
-            dbusProcess = null
             false
         }
     }
