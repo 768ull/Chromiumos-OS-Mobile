@@ -1,36 +1,29 @@
-# Assinatura do APK e publicação em Releases
+# Assinatura do APK e compatibilidade de instalação
 
-O workflow `.github/workflows/build-android-apk.yml` gera a variante **release**, usando a identidade Android armazenada nos GitHub Secrets. Não usa a chave automática de depuração.
+O workflow `.github/workflows/build-android-apk.yml` valida os quatro GitHub Secrets, decodifica o JKS no runner temporário e usa o `apksigner` para assinar os APKs. A chave privada não é gravada no repositório nem publicada.
 
 ## Secrets necessários
 
-Configure estes quatro nomes em **Settings → Secrets and variables → Actions → Repository secrets**:
-
-- `ANDROID_KEYSTORE_BASE64`: arquivo JKS codificado em Base64, sem senha embutida.
+- `ANDROID_KEYSTORE_BASE64`: JKS codificado em Base64.
 - `ANDROID_KEYSTORE_PASSWORD`: senha do keystore.
-- `ANDROID_KEY_ALIAS`: alias da chave dentro do JKS.
+- `ANDROID_KEY_ALIAS`: alias da chave.
 - `ANDROID_KEY_PASSWORD`: senha da chave.
-
-O workflow decodifica o JKS apenas no diretório temporário do runner, valida o alias com `keytool`, e não grava o keystore no repositório nem nos artifacts. Não coloque senhas no código ou em logs.
-
-**Atenção:** os nomes acima precisam corresponder exatamente aos nomes cadastrados nos Secrets. O workflow não consegue ler nem listar os valores secretos do GitHub.
 
 ## Esquemas de assinatura
 
-O Gradle está configurado para habilitar:
-- V1 (JAR signing)
-- V2 (APK Signature Scheme v2)
-- V3 (APK Signature Scheme v3)
-- V4 (APK Signature Scheme v4)
+O workflow aplica explicitamente V1, V2, V3 e V4. As assinaturas V1/V2/V3 ficam no APK; a assinatura V4 fica no arquivo complementar `.apk.idsig`. O workflow valida V1, V2 e V3 com `apksigner verify` e exige a presença dos arquivos V4.
 
-O APK e o arquivo complementar `.idsig` V4 são preparados como assets da Release. A etapa de verificação executa `apksigner verify` antes da publicação.
+## Pacotes distribuídos
 
-## Publicação e atualizações
+A Release contém duas variantes:
 
-Após a compilação, o workflow cria/atualiza uma GitHub Release com o APK, o `.idsig` e um SHA-256. A página **Releases** do repositório passa a exibir a versão e os arquivos para download.
+- **APK padrão** — pacote `org.chromiumos.mobile`. Serve para atualizar uma instalação existente somente quando ela usa exatamente o mesmo certificado e tem versão anterior compatível.
+- **APK standalone** — pacote `org.chromiumos.mobile.separate`. É uma instalação separada para aparelhos que já tenham outro app com o identificador padrão. Não substitui nem atualiza o app conflitante.
 
-Todas as versões instaláveis por cima da anterior precisam usar a mesma keystore, o mesmo alias e o mesmo `applicationId` (`org.chromiumos.mobile`). O `versionCode` aumenta a cada execução do workflow.
+As duas variantes usam a mesma chave de release e o mesmo `versionCode`. As futuras atualizações do APK standalone devem continuar usando o pacote `org.chromiumos.mobile.separate` e a mesma chave.
 
-O repositório não deve inventar nem regenerar uma chave de release desconhecida. Se a chave anterior foi usada em alguma instalação já distribuída, somente a mesma chave permite uma atualização sem desinstalar.
+## Erro de conflito do Android
 
-Segredos de APK não assinam kernel, firmware, imagem de VM, ChromiumOS ou partições AVB.
+O Android bloqueia uma atualização se o pacote já instalado tem uma assinatura diferente. Não é possível corrigir isso apenas trocando a versão ou a assinatura do APK novo: seria necessário usar o certificado original do aplicativo instalado. A variante standalone permite instalar o ChromiumOS Mobile sem remover esse aplicativo.
+
+A chave usada pelo APK não assina kernel, firmware, imagens de VM ou partições AVB.

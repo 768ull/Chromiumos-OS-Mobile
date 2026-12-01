@@ -110,7 +110,7 @@ jobs:
           echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
           echo "Keystore válida e alias localizado."
 
-      - name: Build signed release APK
+      - name: Build standard and separate unsigned APKs
         env:
           VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: ${{ steps.version.outputs.version_name }}
@@ -118,24 +118,55 @@ jobs:
           gradle --no-daemon --stacktrace \
             -PVERSION_CODE="$VERSION_CODE" \
             -PVERSION_NAME="$VERSION_NAME" \
-            assembleRelease
+            assembleStandardRelease assembleSeparateRelease
 
-      - name: Verify signatures and prepare release files
+      - name: Sign all APKs with V1, V2, V3 and V4
         shell: bash
         run: |
           set -euo pipefail
-          APK="app/build/outputs/apk/release/app-release.apk"
-          IDSIG="${APK}.idsig"
-          test -s "$APK" || { echo "APK de release não foi gerado." >&2; exit 1; }
-          test -s "$IDSIG" || { echo "Arquivo de assinatura V4 (.idsig) não foi gerado." >&2; exit 1; }
-
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          MAIN_UNSIGNED="app/build/outputs/apk/standard/release/app-standard-release-unsigned.apk"
+          SEPARATE_UNSIGNED="app/build/outputs/apk/separate/release/app-separate-release-unsigned.apk"
+          test -s "$MAIN_UNSIGNED" || { echo "APK padrão não foi gerado." >&2; exit 1; }
+          test -s "$SEPARATE_UNSIGNED" || { echo "APK separado não foi gerado." >&2; exit 1; }
 
           mkdir -p dist
           VERSION="${{ steps.version.outputs.version_name }}"
-          cp "$APK" "dist/ChromiumOS-Mobile-$VERSION.apk"
-          cp "$IDSIG" "dist/ChromiumOS-Mobile-$VERSION.apk.idsig"
-          (cd dist && sha256sum "ChromiumOS-Mobile-$VERSION.apk" > "ChromiumOS-Mobile-$VERSION.apk.sha256")
+          MAIN_APK="dist/ChromiumOS-Mobile-$VERSION.apk"
+          SEPARATE_APK="dist/ChromiumOS-Mobile-$VERSION-standalone.apk"
+
+          for item in "$MAIN_UNSIGNED|$MAIN_APK" "$SEPARATE_UNSIGNED|$SEPARATE_APK"; do
+            INPUT_APK="${item%%|*}"
+            OUTPUT_APK="${item#*|}"
+            "$APKSIGNER" sign \
+              --ks "$ANDROID_KEYSTORE_PATH" \
+              --ks-key-alias "$ANDROID_KEY_ALIAS" \
+              --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+              --key-pass env:ANDROID_KEY_PASSWORD \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              --v4-signing-enabled true \
+              --out "$OUTPUT_APK" \
+              "$INPUT_APK"
+
+            test -s "$OUTPUT_APK"
+            test -s "$OUTPUT_APK.idsig"
+            VERIFY_OUTPUT="$("$APKSIGNER" verify --verbose --print-certs "$OUTPUT_APK")"
+            printf '%s\n' "$VERIFY_OUTPUT"
+            grep -Fq "Verified using v1 scheme (JAR signing): true" <<< "$VERIFY_OUTPUT"
+            grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$VERIFY_OUTPUT"
+            grep -Fq "Verified using v3 scheme (APK Signature Scheme v3): true" <<< "$VERIFY_OUTPUT"
+          done
+
+          MAIN_CERT="$( "$APKSIGNER" verify --print-certs "$MAIN_APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1 )"
+          SEPARATE_CERT="$( "$APKSIGNER" verify --print-certs "$SEPARATE_APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1 )"
+          test -n "$MAIN_CERT" && test "$MAIN_CERT" = "$SEPARATE_CERT" || {
+            echo "As variantes não foram assinadas pelo mesmo certificado." >&2
+            exit 1
+          }
+
+          (cd dist && sha256sum "ChromiumOS-Mobile-$VERSION.apk" "ChromiumOS-Mobile-$VERSION-standalone.apk" > "ChromiumOS-Mobile-$VERSION.sha256")
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2

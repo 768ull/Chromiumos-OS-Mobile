@@ -2,26 +2,20 @@
 
 ## Compilação e publicação automática
 
-O workflow `.github/workflows/build-android-apk.yml` é acionado quando os arquivos do aplicativo/Gradle ou o próprio workflow mudam na branch `main`. Também pode ser iniciado manualmente em **Actions → Build and Publish Android Release APK → Run workflow**.
+O workflow `.github/workflows/build-android-apk.yml` compila duas variantes release e publica uma GitHub Release automaticamente. Ele roda após alterações no aplicativo/Gradle na branch `main` ou manualmente em **Actions → Build and Publish Android Release APK → Run workflow**.
 
-No acionamento manual, é possível informar uma tag como `v0.1.0`. Se deixar o campo vazio, o workflow cria uma tag baseada no número da execução (`v0.1.N`).
+## Onde baixar
 
-## Onde baixar o APK
+Abra **Releases (Versões)** no repositório e escolha a versão mais recente. Cada versão publica:
 
-Depois que todas as etapas terminarem com sucesso:
-1. Abra a página principal do repositório.
-2. Entre em **Releases** (Versões).
-3. Abra a versão mais recente.
-4. Baixe `ChromiumOS-Mobile-VERSÃO.apk`.
+- `ChromiumOS-Mobile-VERSÃO.apk`: pacote padrão `org.chromiumos.mobile`.
+- `ChromiumOS-Mobile-VERSÃO-standalone.apk`: pacote separado `org.chromiumos.mobile.separate`.
+- Arquivos `.idsig` de assinatura V4 e checksum SHA-256.
 
-A Release também publica o arquivo complementar `.apk.idsig` de assinatura V4 e o checksum SHA-256. Para instalação por toque, use o arquivo `.apk`; o `.idsig` não substitui o APK.
+**Para evitar o conflito com outro aplicativo já instalado, baixe o arquivo que termina em `-standalone.apk`.** Ele instala como um aplicativo separado e não apaga o app que está no telefone. Futuras atualizações dessa instalação devem sempre usar a variante standalone.
 
-## Assinatura
+O APK padrão só pode atualizar um pacote `org.chromiumos.mobile` que tenha exatamente o mesmo certificado de assinatura. Se o Android disser que há conflito, não desinstale o app antigo até ter certeza de que ele pode ser removido.
 
-A compilação pública usa a chave de release guardada nos quatro GitHub Secrets descritos em [Signing scope](SIGNING_SCOPE.md). Se algum estiver ausente, se o Base64 estiver inválido ou se a senha/alias não corresponder ao JKS, o workflow falha **antes de publicar**.
+## Limite funcional desta compilação
 
-O APK usa o mesmo `applicationId` em release (`org.chromiumos.mobile`) e aumenta o `versionCode` por execução. A chave de release deve permanecer a mesma para permitir instalar atualizações sem remover a versão anterior.
-
-## O que esta versão contém
-
-O APK atual é a base do aplicativo hospedeiro e do diagnóstico do Android. A distribuição Linux/Ash e o backend gráfico ainda não estão integrados. A publicação de um APK não significa que o desktop ChromiumOS já esteja funcional dentro dele.
+O APK atual é a base do aplicativo hospedeiro e do diagnóstico do Android. O desktop ChromiumOS/Ash e o ambiente Linux ainda não foram integrados. A publicação do APK não significa que o desktop ChromiumOS já esteja funcional dentro dele.

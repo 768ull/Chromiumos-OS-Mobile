@@ -14,20 +14,15 @@ android {
         versionName = providers.gradleProperty("VERSION_NAME").orElse("0.1.0").get()
     }
 
-    signingConfigs {
-        create("release") {
-            val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
-            if (!keystorePath.isNullOrBlank()) {
-                storeFile = file(keystorePath)
-                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
-                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
-            }
-
-            enableV1Signing = true
-            enableV2Signing = true
-            enableV3Signing = true
-            enableV4Signing = true
+    flavorDimensions += "installation"
+    productFlavors {
+        create("standard") {
+            dimension = "installation"
+        }
+        create("separate") {
+            dimension = "installation"
+            applicationIdSuffix = ".separate"
+            resValue("string", "app_name", "ChromiumOS Mobile (separado)")
         }
     }
 
@@ -42,8 +37,9 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
+            // APKs are signed by apksigner in CI so V1, V2, V3 and V4
+            // are applied explicitly with the permanent release keystore.
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
