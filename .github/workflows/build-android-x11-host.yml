@@ -1,0 +1,64 @@
+name: Build Android X11 Host Integration (compile test)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/src/main/**'
+      - 'app/build.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - 'scripts/integrate_android_x11_host.sh'
+      - '.github/workflows/build-android-x11-host.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile-native-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DROIDDESK_SOURCE_DIR: ${{ runner.temp }}/droiddesk-host-source
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install Android 15 SDK
+        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Import pinned native X11 sources and libraries
+        run: bash scripts/integrate_android_x11_host.sh
+
+      - name: Compile Android host APK
+        run: gradle --no-daemon --stacktrace :app:assembleStandardDebug
+
+      - name: Verify X11 ARM64 libraries were packaged
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/standard/debug/app-standard-debug.apk"
+          test -s "$APK"
+          unzip -Z1 "$APK" | grep -q '^lib/arm64-v8a/libXlorie.so$'
+          unzip -Z1 "$APK" | grep -q '^lib/arm64-v8a/libproot.so$'
+          echo "Android X11 host compiled and ARM64 native libraries are packaged."
+          echo "This is a compile test only: no Ash binary/session is included."
+
+      - name: Report APK size
+        run: ls -lh app/build/outputs/apk/standard/debug/app-standard-debug.apk
