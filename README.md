@@ -17,7 +17,7 @@ Este repositório está sendo reorganizado para criar um **APK Android que hospe
 
 Dispositivo-alvo: **Infinix HOT 50 (X6882), MediaTek MT6789 / Helio G100, ARM64**. O diagnóstico do aplicativo verifica as capacidades realmente expostas pelo Android. A presença de um nó como `/dev/kvm` ou `/dev/gzvm` não prova, sozinha, que um app comum pode abri-lo ou executar uma VM.
 
-Consulte [arquitetura Android hospedeira](docs/ANDROID_HOST_ARCHITECTURE.md) e [perfil do aparelho](boards/infinix-x6882/README.md).
+Consulte [status da implementação](docs/IMPLEMENTATION_STATUS.md), [arquitetura Android hospedeira](docs/ANDROID_HOST_ARCHITECTURE.md) e [perfil do aparelho](boards/infinix-x6882/README.md).
 
 ## Estado honesto da implementação
 
