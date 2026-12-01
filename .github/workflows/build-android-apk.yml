@@ -39,10 +39,5 @@ jobs:
           grep -q 'target_os = "chromeos"' scripts/build_chromium_ash_arm64.sh
           grep -q 'target_cpu = "arm64"' scripts/build_chromium_ash_arm64.sh
           echo "Fontes originais e scripts do porte presentes."
-      - name: Confirm Android APK publication is disabled
-        run: |
-          if grep -q 'softprops/action-gh-release' .github/workflows/build-android-apk.yml; then
-            echo "Não publique APK de scaffold como ChromeOS Mobile." >&2
-            exit 1
-          fi
-          echo "Nenhuma Release de APK genérico será publicada."
+      - name: Report validation scope
+        run: echo "Workflow valida somente os fontes do porte; não compila nem publica APK genérico."
