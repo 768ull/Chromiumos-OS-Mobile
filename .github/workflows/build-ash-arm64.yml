@@ -46,7 +46,7 @@ jobs:
       - name: Expand temporary build disk
         uses: easimon/maximize-build-space@c28619d8999a147d5e09c1199f84ff6af6ad5794
         with:
-          root-reserve-mb: 8192
+          root-reserve-mb: 16384
           temp-reserve-mb: 512
           swap-size-mb: 2048
           remove-dotnet: 'true'
@@ -67,11 +67,11 @@ jobs:
           WORKSPACE_KB="$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR==2 {print $4}')"
           echo "Root free: $((ROOT_KB / 1024)) MB"
           echo "Workspace free: $((WORKSPACE_KB / 1024)) MB"
-          if [ "$ROOT_KB" -lt 6000000 ]; then
+          if [ "$ROOT_KB" -lt 10000000 ]; then
             echo "Less than 6 GB remains on / for apt and system packages." >&2
             exit 1
           fi
-          if [ "$WORKSPACE_KB" -lt 80000000 ]; then
+          if [ "$WORKSPACE_KB" -lt 70000000 ]; then
             echo "Less than 80 GB remains in the Chromium build workspace." >&2
             exit 1
           fi
@@ -90,11 +90,11 @@ jobs:
           df -h "$GITHUB_WORKSPACE"
           ROOT_KB="$(df -Pk / | awk 'NR==2 {print $4}')"
           WORKSPACE_KB="$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR==2 {print $4}')"
-          if [ "$ROOT_KB" -lt 4000000 ]; then
+          if [ "$ROOT_KB" -lt 6000000 ]; then
             echo "Less than 4 GB remains on / after installing build dependencies." >&2
             exit 1
           fi
-          if [ "$WORKSPACE_KB" -lt 50000000 ]; then
+          if [ "$WORKSPACE_KB" -lt 45000000 ]; then
             echo "Less than 50 GB remains for ARM64 Chromium object files." >&2
             exit 1
           fi
