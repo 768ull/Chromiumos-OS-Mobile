@@ -1,4 +1,10 @@
-# X6882 kernel and boot-chain status
+# Referência do kernel X6882 — não utilizado como kernel APK
+
+## Relação com a arquitetura atual
+
+O projeto foi redirecionado para um APK Android hospedeiro. Portanto, a ausência de uma árvore de kernel X6882 recompilável **não impede a primeira versão do aplicativo**: o telefone já inicializa o kernel Android do fabricante, que continua controlando o hardware. O APK não compila, troca ou instala esse kernel.
+
+As informações abaixo ficam preservadas como referência técnica. Elas só seriam necessárias para um projeto separado de firmware/boot nativo, que não é o objetivo atual.
 
 ## Confirmed hardware data
 
@@ -11,7 +17,7 @@ The X6882 kernel fork at `X6882-build/device_infinix_X6882-kernel`, branch `line
 - prebuilt modules in `ramdisk/` and `vendor_dlkm/`
 - `kernel-headers/`
 
-The inspected X6882 tree contains no kernel `.c` files, no device defconfig and no complete kernel build tree. These prebuilts are valuable hardware evidence, but not source from which to rebuild or reconfigure the X6882 kernel.
+The inspected X6882 tree contains no kernel `.c` files, no device defconfig and no complete kernel build tree. These prebuilts are hardware evidence, but not source from which to rebuild/reconfigure the X6882 kernel.
 
 ## Additional source lead: Android Common Kernel GKI
 
@@ -19,23 +25,16 @@ The community project `https://github.com/riza220201/itel-rs4-kernel` provides b
 
 Important limitations:
 - its documented stock config, KMI CRC (`0x7c24b32d`) and full module compatibility gate are for the Itel RS4, not X6882;
-- it asks a new device porter to extract that device's stock kernel config and measure its own vendor-module KMI;
-- its Android boot/AnyKernel3 packaging does not provide a ChromiumOS boot image, ChromeOS driver integration or validated X6882 recovery.
+- its Android boot/AnyKernel3 packaging does not provide a ChromiumOS boot image or validated X6882 recovery.
 
-Treat it as a possible GKI source/build reference only. Do not copy its RS4 config, KMI value, ramdisk or boot image into this project.
+Treat it as a research lead only. Do not copy the RS4 config, KMI value, ramdisk or boot image into this APK project.
 
 ## Manufacturer GPL source availability
 
-The official Infinix open-source portal inspected during this work listed MT6769, MT6878 and MT6897 projects but did not list MT6789/X6882. The exact corresponding kernel source for the installed X6882 firmware remains an outstanding source requirement.
+The official Infinix open-source portal inspected during the earlier kernel research did not list MT6789/X6882 at that time. The exact corresponding kernel source for the installed X6882 firmware remains an outstanding source requirement for any future native firmware work.
 
-## Required before a device-bootable ChromiumOS image
+## If a separate native firmware port is ever resumed
 
-1. Obtain the complete matching X6882 kernel source, or establish that the pinned Android Common GKI source plus the exact X6882 vendor modules is a supported build path. Obtain the X6882 stock config/defconfig and exact kernel build identity.
-2. Measure the KMI/module ABI against the X6882's own stock `vendor_dlkm` modules. Never reuse the Itel RS4 CRC as an X6882 value.
-3. Identify X6882 DTBs/DTBOs, module load order, firmware files and proprietary vendor components. Verify redistribution rights for every binary blob.
-4. Port kernel configuration, drivers, firmware loading and userspace interfaces to ChromiumOS. Android HALs and init scripts do not become ChromeOS drivers automatically.
-5. Validate graphics/display (DRM/KMS), touch/input, audio, camera, Wi-Fi, Bluetooth, modem, sensors, battery/charging, USB, storage and suspend/resume.
-6. Enable and test ARM64 KVM or a supported MediaTek virtualization backend before promising Crostini VM support. If unavailable, preserve native Linux/Portage and label any non-VM Linux environment accurately.
-7. Validate the boot chain, partition map, verified boot/rollback state, recovery and an unbrick path on a test device before generating any flashable package.
+It would require exact X6882 kernel source/config, vendor-module KMI validation, DTB/DTBO and firmware verification, display/touch/audio/camera/network/sensor/power driver work, virtualization validation, boot-chain/recovery design and device testing. None of those firmware changes belongs inside an ordinary Android APK.
 
-See `DEVICE_SOURCES.md` for source and branch pins. The `PORT_READY` gate must remain absent until all above pieces are proven on the X6882.
+See `DEVICE_SOURCES.md` for source and branch pins. Do not create `PORT_READY` or flash a generic image as part of the current APK project.
