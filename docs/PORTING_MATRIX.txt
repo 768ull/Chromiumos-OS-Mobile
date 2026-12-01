@@ -1,0 +1,74 @@
+CHROMIUMOS MOBILE - MATRIZ DE PORTABILIDADE
+===========================================
+
+Objetivo
+--------
+Reaproveitar conhecimento, configurações e partes legalmente reutilizáveis dos
+repositórios comunitários, mas entregar um aplicativo Android nativo. O APK nao
+substitui o Android e nao inicializa um kernel ChromiumOS.
+
+FONTES ANALISADAS
+-----------------
+1. https://github.com/768ull/maru
+   - Maru e uma distribuicao ChromiumOS que exige uma arvore completa do projeto
+     ChromiumOS, depot_tools, repo sync, chroot e build_image.
+   - O script unibuild.sh aceita amd64 e aarch64, mas executa ferramentas de
+     compilacao Linux e gera uma imagem de sistema, nao um APK.
+   - A arquitetura aarch64 experimental no README nao significa compatibilidade
+     direta com Android ou com o SoC do telefone.
+
+2. https://github.com/768ull/chromiumos
+   - Overlay de builds especiais ChromiumOS, principalmente amd64-atb.
+   - Inclui configuracoes de kernel e pacotes para placas e dispositivos de PC.
+   - O README informa que o projeto nao e mais mantido e que as imagens estao
+     no site de ArnoldTheBat.
+   - Os drivers deste overlay nao podem ser instalados por um APK comum.
+
+3. https://github.com/768ull/overlay-fydetab_duo-openfyde
+   - Overlay direcionado especificamente ao board fydetab_duo-openfyde.
+   - Contem configuracoes de kernel, BSP e pacotes proprios desse tablet.
+   - Nao e uma configuracao generica para telefones Android.
+
+REAPROVEITAR
+------------
+- Identidade visual e organizacao de desktop, prateleira, launcher e painel.
+- Conceitos de interface adaptados a toque, telas pequenas e orientacao variavel.
+- Documentacao e mapeamento de hardware, apenas como referencia.
+- Configuracoes e dados que sejam independentes do kernel e cuja licenca permita
+  reutilizacao.
+- Informacoes de compatibilidade para orientar futuras integracoes.
+
+SUBSTITUIR POR RECURSOS ANDROID
+-------------------------------
+- Wi-Fi: Settings.ACTION_WIFI_SETTINGS e APIs publicas de conectividade quando
+  uma funcao propria for necessaria.
+- Bluetooth: Settings.ACTION_BLUETOOTH_SETTINGS e APIs Bluetooth publicas.
+- Audio: AudioManager e telas de configuracao do Android.
+- Tela e brilho: DisplayManager, WindowManager e ajustes do Android, respeitando
+  as permissoes e restricoes da versao.
+- Camera: CameraX/Camera2 em uma fase futura, com permissao explicita.
+- Sensores: SensorManager em uma fase futura.
+- Arquivos: Storage Access Framework e MediaStore.
+- Apps instalados: PackageManager e intents de launcher.
+- Aceleracao grafica: APIs Android/RenderThread, nao drivers Linux do ChromiumOS.
+
+NAO PORTAR PARA DENTRO DO APK
+-----------------------------
+- Kernel ChromiumOS, modules .ko, firmware ou drivers compilados para outro board.
+- Portage/eBuilds, chroot, depot_tools, repo sync, build_packages ou build_image.
+- Serviços de boot, init, systemd ou mecanismos de atualizacao de uma distribuicao
+  Linux que dependam de controle do sistema operacional.
+- Binarios amd64/x86 dentro de um APK Android ARM64.
+- Componentes que exigem root, desbloqueio do bootloader ou substituicao da ROM.
+
+LIMITES
+-------
+Um APK comum roda dentro do sandbox do Android. Ele nao pode substituir o kernel,
+carregar drivers arbitrarios, controlar todo o boot, assumir o HAL do fabricante
+ou obter acesso irrestrito aos componentes fisicos. O Android ja possui o kernel,
+HALs e drivers fornecidos pelo fabricante; o app deve usar as APIs publicas.
+
+Para transformar o telefone em um sistema operacional realmente diferente seria
+necessario um projeto separado de ROM/firmware, com bootloader desbloqueado,
+kernel e device tree compativeis e suporte especifico para o modelo do aparelho.
+Isso nao pode ser entregue como um APK instalavel comum.
