@@ -1,5 +1,6 @@
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.android")
 }
 
 android {
@@ -9,7 +10,9 @@ android {
     defaultConfig {
         applicationId = "org.chromiumos.mobile"
         minSdk = 29
-        targetSdk = 34
+        // Kept below Android 10 to preserve the executable-userland model
+        // used by Termux-style rootless Linux. Validate Android 14 behavior on-device.
+        targetSdk = 28
         versionCode = providers.gradleProperty("VERSION_CODE").orElse("1").get().toInt()
         versionName = providers.gradleProperty("VERSION_NAME").orElse("0.1.0").get()
     }
@@ -26,9 +29,17 @@ android {
         }
     }
 
+    buildFeatures {
+        aidl = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
     }
 
     buildTypes {
@@ -37,8 +48,7 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
-            // APKs are signed by apksigner in CI so V1, V2, V3 and V4
-            // are applied explicitly with the permanent release keystore.
+            // APKs will be signed by the release pipeline after integration tests.
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -46,4 +56,13 @@ android {
             )
         }
     }
+
+    packaging {
+        jniLibs.useLegacyPackaging = true
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core:1.15.0")
+    implementation("androidx.annotation:annotation:1.9.1")
 }
