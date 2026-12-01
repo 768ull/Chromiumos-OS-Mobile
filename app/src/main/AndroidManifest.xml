@@ -29,5 +29,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Native X11 server runs separately from the Android UI and owns the server FD table. -->
+        <service
+            android:name="com.orailnoor.droiddesk.x11.X11ServerService"
+            android:enabled="true"
+            android:exported="false"
+            android:process=":x11" />
     </application>
 </manifest>
