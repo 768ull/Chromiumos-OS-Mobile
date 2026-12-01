@@ -81,7 +81,7 @@ jobs:
             .cache/chromium
             .cache/depot_tools
             .cache/apt-archives
-          key: ${{ inputs.source_cache_key || format('chromium-source-arm64-v1-manual-{0}', github.run_id) }}
+          key: ${{ github.event.inputs.source_cache_key || format('chromium-source-arm64-v1-manual-{0}', github.run_id) }}
           restore-keys: |
             chromium-source-arm64-v1-
 
@@ -136,7 +136,7 @@ jobs:
           fi
 
       - name: Save refreshed shared download snapshot
-        if: steps.restore_source_cache.outputs.cache-hit != 'true'
+        if: steps.dedupe.outputs.skip != 'true' && steps.restore_source_cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         continue-on-error: true
         with:
@@ -157,7 +157,7 @@ jobs:
             ash-arm64-secondary-v1-${{ steps.chromium_revision.outputs.commit }}-${{ hashFiles('scripts/build_chromium_ash_arm64.sh') }}-
 
       - name: Prepare restored secondary Ninja state
-        if: steps.restore_ash_cache.outputs.cache-hit == 'true'
+        if: steps.dedupe.outputs.skip != 'true' && steps.restore_ash_cache.outputs.cache-hit == 'true'
         env:
           CHROMIUM_COMMIT: ${{ steps.chromium_revision.outputs.commit }}
         run: |
@@ -187,9 +187,8 @@ jobs:
         run: bash scripts/package_ash_runtime.sh "$RUNNER_TEMP/ash-runtime-arm64-secondary.tar.zst"
 
       - name: Stamp partial secondary Ninja cache after interruption
-        if: steps.dedupe.outputs.skip != 'true'
         id: stamp_ash_cache
-        if: always() && (failure() || cancelled()) && steps.fetch_chromium.outcome == 'success'
+        if: steps.dedupe.outputs.skip != 'true' && always() && (failure() || cancelled()) && steps.fetch_chromium.outcome == 'success'
         env:
           CHROMIUM_COMMIT: ${{ steps.chromium_revision.outputs.commit }}
         run: |
@@ -203,7 +202,7 @@ jobs:
           du -sh "$OUT_DIR" || true
 
       - name: Save partial secondary Ninja output for the next attempt
-        if: always() && steps.stamp_ash_cache.outcome == 'success'
+        if: steps.dedupe.outputs.skip != 'true' && always() && steps.stamp_ash_cache.outcome == 'success'
         uses: actions/cache/save@v4
         continue-on-error: true
         with:
