@@ -20,3 +20,15 @@ Licencas verificadas nos arquivos disponiveis:
 
 Este projeto nao afirma ser oficial, nao e afiliado ao Google, Chromium, openFyde,
 FydeOS, Maru ou aos fabricantes do telefone.
+
+IMPORTACAO PARA ESTE REPOSITORIO
+--------------------------------
+O workflow .github/workflows/import-upstreams.yml importa snapshots das tres
+copias mantidas pelo proprietario para:
+- upstream/maru/
+- upstream/chromiumos/
+- upstream/overlay-fydetab_duo-openfyde/
+
+Os snapshots preservam os arquivos de licenca e copyright encontrados. Eles sao
+fontes de referencia e nao fazem parte do APK. Execute novamente o workflow
+para atualizar os snapshots depois de novas alteracoes nas copias de origem.
