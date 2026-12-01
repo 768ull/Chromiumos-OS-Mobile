@@ -15,7 +15,8 @@
 
 - [ ] Executar o build Android e confirmar o APK.
 - [ ] Instalar o APK no Infinix HOT 50 e analisar o diagnóstico real.
-- [ ] Provar acesso a KVM/GenieZone ou selecionar um backend rootless viável.
+- [x] Registrar uma estratégia rootless como primeira prova de conceito; VM acelerada fica opcional e depende de acesso real a KVM/GenieZone.
+- [ ] Executar o protótipo rootless e medir ptrace, syscalls, rede, armazenamento e limites SELinux no X6882.
 - [ ] Iniciar uma distribuição Linux ARM64 mínima e testar terminal, rede, armazenamento e áudio.
 - [ ] Integrar o transporte gráfico nativo entre o ambiente Linux e a Activity.
 - [ ] Compilar e executar Chromium/Ash em modo Linux-ChromeOS para ARM64.
