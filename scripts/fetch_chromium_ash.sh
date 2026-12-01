@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-REPO_ROOT="$(cd "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd)"
-SOURCE_ROOT="\${CHROMIUM_SOURCE_ROOT:-$REPO_ROOT/.cache/chromium}"
-DEPOT_TOOLS_DIR="\${DEPOT_TOOLS_DIR:-$REPO_ROOT/.cache/depot_tools}"
+REPO_ROOT="$(cd "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+SOURCE_ROOT="${CHROMIUM_SOURCE_ROOT:-$REPO_ROOT/.cache/chromium}"
+DEPOT_TOOLS_DIR="${DEPOT_TOOLS_DIR:-$REPO_ROOT/.cache/depot_tools}"
 mkdir -p "$(dirname "$SOURCE_ROOT")" "$(dirname "$DEPOT_TOOLS_DIR")"
 
 if [[ ! -x "$DEPOT_TOOLS_DIR/fetch" || ! -x "$DEPOT_TOOLS_DIR/gclient" ]]; then
