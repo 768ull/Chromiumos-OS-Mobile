@@ -9,22 +9,22 @@ import com.orailnoor.droiddesk.x11.X11ServerService
 import com.orailnoor.droiddesk.x11.X11ServiceClient
 import com.termux.x11.LorieView
 import com.termux.x11.MainActivity as LorieHostActivity
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Native Android SurfaceView host for the real Ash/X11 session.
- *
- * This view deliberately contains no Chromebook UI of its own. It only
- * displays pixels from the X11 server and forwards Android input to X11.
- * The Chrome/Ash process will be attached by the session controller later.
+ * Android display/input bridge for the original ChromiumOS Ash X11 session.
+ * It renders X server pixels; it does not draw or imitate ChromeOS UI.
  */
 class AshX11SurfaceView(
     context: Context,
     private val onThreeFingerTap: () -> Unit = {},
+    private val onX11Ready: () -> Unit = {},
 ) : FrameLayout(context) {
 
     private val lorieView: LorieView
     private val inputController: X11InputController
     private val x11Client: X11ServiceClient
+    private val readyNotified = AtomicBoolean(false)
 
     init {
         X11InputController.configureDisplayScale()
@@ -54,7 +54,10 @@ class AshX11SurfaceView(
                         connectionFd.close()
                         logcatFd?.close()
                     }
-                    Log.i(TAG, "Attached native Ash display surface to X11 pid=$serverPid")
+                    Log.i(TAG, "Native X11 display connected (pid=$serverPid)")
+                    if (readyNotified.compareAndSet(false, true)) {
+                        post { onX11Ready() }
+                    }
                 } catch (error: Throwable) {
                     connectionFd.close()
                     logcatFd?.close()
