@@ -1,0 +1,181 @@
+name: Build ChromiumOS Ash ARM64 Runtime - Secondary
+
+on:
+  workflow_run:
+    workflows: ["Build ChromiumOS Ash ARM64 Runtime"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      source_cache_key:
+        description: "Optional exact shared source-cache key"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: chromiumos-ash-arm64-secondary-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-secondary-linux-chromeos-arm64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - name: Expand temporary build disk
+        uses: easimon/maximize-build-space@c28619d8999a147d5e09c1199f84ff6af6ad5794
+        with:
+          root-reserve-mb: 24576
+          temp-reserve-mb: 12288
+          swap-size-mb: 2048
+          remove-dotnet: 'true'
+          remove-android: 'true'
+          remove-haskell: 'true'
+          remove-codeql: 'true'
+          remove-docker-images: 'true'
+
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Restore downloads published by the primary compilation
+        id: restore_source_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .cache/chromium
+            .cache/depot_tools
+            .cache/apt-archives
+          key: ${{ inputs.source_cache_key || format('chromium-source-arm64-v1-manual-{0}', github.run_id) }}
+          restore-keys: |
+            chromium-source-arm64-v1-
+
+      - name: Reuse exact source snapshot or complete missing downloads
+        id: fetch_chromium
+        run: |
+          set -euo pipefail
+          if [[ "${{ steps.restore_source_cache.outputs.cache-hit }}" == "true" ]]; then
+            echo "Exact shared source snapshot restored; no Chromium checkout is needed."
+          else
+            echo "Using the closest saved snapshot, or fetching source if no cache exists."
+            bash scripts/fetch_chromium_ash.sh
+          fi
+
+      - name: Record Chromium source revision
+        id: chromium_revision
+        run: |
+          set -euo pipefail
+          COMMIT="$(git -C .cache/chromium/src rev-parse HEAD)"
+          echo "CHROMIUM_COMMIT=$COMMIT" >> "$GITHUB_ENV"
+          echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
+          echo "Chromium source revision: $COMMIT"
+
+      - name: Install minimal host dependencies for ARM64 linux-chromeos
+        working-directory: .cache/chromium/src
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/.cache/apt-archives"
+          sudo mkdir -p /var/cache/apt/archives
+          if compgen -G "$GITHUB_WORKSPACE/.cache/apt-archives/*.deb" > /dev/null; then
+            sudo cp -n "$GITHUB_WORKSPACE"/.cache/apt-archives/*.deb /var/cache/apt/archives/ || true
+          fi
+          ./build/install-build-deps.sh --no-prompt --no-arm --no-android --no-nacl --no-syms --no-backwards-compatible --no-chromeos-fonts
+          sudo cp -n /var/cache/apt/archives/*.deb "$GITHUB_WORKSPACE/.cache/apt-archives/" 2>/dev/null || true
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/*
+          du -sh "$GITHUB_WORKSPACE/.cache/chromium" "$GITHUB_WORKSPACE/.cache/depot_tools" "$GITHUB_WORKSPACE/.cache/apt-archives" || true
+          df -h /
+          df -h "$GITHUB_WORKSPACE"
+          ROOT_KB="$(df -Pk / | awk 'NR==2 {print $4}')"
+          WORKSPACE_KB="$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR==2 {print $4}')"
+          if [ "$ROOT_KB" -lt 4000000 ]; then
+            echo "Less than 4 GB remains on / after installing build dependencies." >&2
+            exit 1
+          fi
+          if [ "$WORKSPACE_KB" -lt 45000000 ]; then
+            echo "Less than 50 GB remains for ARM64 Chromium object files." >&2
+            exit 1
+          fi
+
+      - name: Save refreshed shared download snapshot
+        if: steps.restore_source_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: |
+            .cache/chromium
+            .cache/depot_tools
+            .cache/apt-archives
+          key: chromium-source-arm64-v1-${{ steps.chromium_revision.outputs.commit }}-${{ hashFiles('scripts/fetch_chromium_ash.sh') }}
+
+      - name: Restore interrupted secondary Ninja outputs
+        id: restore_ash_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/chromium/src/out/chromeos-mobile-arm64
+          key: ash-arm64-secondary-v1-${{ steps.chromium_revision.outputs.commit }}-${{ hashFiles('scripts/build_chromium_ash_arm64.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ash-arm64-secondary-v1-${{ steps.chromium_revision.outputs.commit }}-${{ hashFiles('scripts/build_chromium_ash_arm64.sh') }}-
+
+      - name: Prepare restored secondary Ninja state
+        if: steps.restore_ash_cache.outputs.cache-hit == 'true'
+        env:
+          CHROMIUM_COMMIT: ${{ steps.chromium_revision.outputs.commit }}
+        run: |
+          set -euo pipefail
+          SRC_DIR="$GITHUB_WORKSPACE/.cache/chromium/src"
+          OUT_DIR="$SRC_DIR/out/chromeos-mobile-arm64"
+          MARKER="$OUT_DIR/.ash-resume-source-commit"
+          if [[ ! -f "$MARKER" ]] || [[ "$(cat "$MARKER")" != "$CHROMIUM_COMMIT" ]]; then
+            echo "Cached secondary Ninja output does not match this source revision; discarding it."
+            rm -rf "$OUT_DIR"
+            exit 0
+          fi
+          find "$SRC_DIR" -path '*/.git' -prune -o -type f -exec touch -d '@946684800' {} +
+          echo "Restored compatible secondary Ninja output."
+
+      - name: Build real ChromeOS Ash for ARM64 (linux-chromeos/X11) - Secondary
+        id: build_ash
+        env:
+          NINJA_BUILD_JOBS: '2'
+        run: bash scripts/build_chromium_ash_arm64.sh
+
+      - name: Package secondary ARM64 Ash runtime payload
+        env:
+          CHROMIUM_OUT_DIR: ${{ github.workspace }}/.cache/chromium/src/out/chromeos-mobile-arm64
+        run: bash scripts/package_ash_runtime.sh "$RUNNER_TEMP/ash-runtime-arm64-secondary.tar.zst"
+
+      - name: Stamp partial secondary Ninja cache after interruption
+        id: stamp_ash_cache
+        if: always() && (failure() || cancelled()) && steps.fetch_chromium.outcome == 'success'
+        env:
+          CHROMIUM_COMMIT: ${{ steps.chromium_revision.outputs.commit }}
+        run: |
+          set -euo pipefail
+          OUT_DIR="$GITHUB_WORKSPACE/.cache/chromium/src/out/chromeos-mobile-arm64"
+          if [[ ! -f "$OUT_DIR/build.ninja" ]]; then
+            echo "No generated Ninja build tree to preserve."
+            exit 0
+          fi
+          printf '%s\n' "$CHROMIUM_COMMIT" > "$OUT_DIR/.ash-resume-source-commit"
+          du -sh "$OUT_DIR" || true
+
+      - name: Save partial secondary Ninja output for the next attempt
+        if: always() && steps.stamp_ash_cache.outcome == 'success'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .cache/chromium/src/out/chromeos-mobile-arm64
+          key: ash-arm64-secondary-v1-${{ steps.chromium_revision.outputs.commit }}-${{ hashFiles('scripts/build_chromium_ash_arm64.sh') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Upload secondary Ash runtime payload
+        uses: actions/upload-artifact@v4
+        with:
+          name: chromiumos-ash-arm64-linux-chromeos-secondary
+          path: |
+            ${{ runner.temp }}/ash-runtime-arm64-secondary.tar.zst
+            ${{ runner.temp }}/ash-runtime-arm64-secondary.tar.zst.sha256
+          if-no-files-found: error
+          retention-days: 14
