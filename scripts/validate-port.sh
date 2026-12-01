@@ -41,7 +41,7 @@ required=(
   scripts/fetch_chromeos_platform_sources.sh
   scripts/run_chromium_ash.sh
 )
-for path in "\${required[@]}"; do
+for path in "${required[@]}"; do
   test -s "$ROOT/$path" || { echo "Arquivo obrigatório ausente: $path" >&2; exit 1; }
 done
 
