@@ -7,6 +7,7 @@ on:
       - 'app/src/main/**'
       - 'app/build.gradle.kts'
       - 'build.gradle.kts'
+      - 'settings.gradle.kts'
       - 'gradle.properties'
       - 'scripts/integrate_android_x11_host.sh'
       - '.github/workflows/build-android-x11-host.yml'
@@ -19,8 +20,6 @@ jobs:
   compile-native-host:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      DROIDDESK_SOURCE_DIR: ${{ runner.temp }}/droiddesk-host-source
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
@@ -45,6 +44,8 @@ jobs:
           gradle-version: '8.9'
 
       - name: Import pinned native X11 sources and libraries
+        env:
+          DROIDDESK_SOURCE_DIR: ${{ runner.temp }}/droiddesk-host-source
         run: bash scripts/integrate_android_x11_host.sh
 
       - name: Compile Android host APK
