@@ -37,7 +37,9 @@ Um container rootless/PRoot pode ser investigado como alternativa, mas compartil
 
 ## Como obter a interface ChromiumOS
 
-A documentação do Chromium descreve o modo `linux-chromeos`: a interface ChromeOS/Ash pode ser compilada para Linux e exibida em uma única janela X11, mas serviços do sistema como energia e Bluetooth são substituídos por stubs. É uma rota experimental para a interface, não uma imagem completa do ChromeOS. Consulte [Chrome OS Build Instructions](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/docs/chromeos_build_instructions.md).
+A documentação do Chromium descreve o modo `linux-chromeos`: a interface ChromeOS/Ash pode ser compilada para Linux e exibida em uma única janela X11, mas serviços do sistema como energia e Bluetooth são substituídos por stubs. É uma rota experimental para a interface, não uma imagem completa do ChromeOS.
+
+A própria documentação informa que o build precisa de OpenGL funcional; há opções de composição por software, mas o fallback SwiftShader é lento. Também documenta `--ash-debug-shortcuts` para testar o modo tablet (atalho Ctrl+Alt+Shift+T no ambiente Linux-ChromeOS) e `--ash-host-window-bounds` para telas virtuais. Isso serve como referência para a sessão gráfica; ainda será necessário implementar a ponte Android de toque, teclado, mouse e vídeo e validar o comportamento no X6882. Consulte [Chrome OS Build Instructions](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/docs/chromeos_build_instructions.md).
 
 Plano para o projeto:
 
