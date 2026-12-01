@@ -5,6 +5,7 @@ SOURCE_ROOT="$REPO_ROOT/.cache/chromium"
 DEPOT_TOOLS_DIR="$REPO_ROOT/.cache/depot_tools"
 SRC_DIR="$SOURCE_ROOT/src"
 OUT_DIR="$SRC_DIR/out/chromeos-mobile-arm64"
+JOBS="${NINJA_BUILD_JOBS:-2}"
 
 if [[ ! -d "$SRC_DIR/.git" ]]; then
   echo "Chromium source ausente. Execute: bash scripts/fetch_chromium_ash.sh" >&2
@@ -32,17 +33,20 @@ target_os = "chromeos"
 target_cpu = "arm64"
 is_chromeos_device = false
 use_sysroot = true
+ozone_auto_platforms = false
+ozone_platform_x11 = true
 is_debug = false
 is_component_build = false
 is_official_build = false
 symbol_level = 0
 blink_symbol_level = 0
+v8_symbol_level = 0
 GN_ARGS
 
 export PATH="$DEPOT_TOOLS_DIR:$PATH"
 cd "$SRC_DIR"
 gn gen "$OUT_DIR"
-autoninja -C "$OUT_DIR" chrome
+autoninja -C "$OUT_DIR" -j "$JOBS" chrome
 
 CHROME_BIN="$OUT_DIR/chrome"
 if [[ ! -x "$CHROME_BIN" ]]; then
@@ -61,4 +65,4 @@ if ! printf '%s\n' "$ELF_HEADER" | grep -Eq 'Machine:.*AArch64'; then
 fi
 
 echo "Saída compilada e identificada como AArch64: $CHROME_BIN"
-echo "A compatibilidade de execução Android/PRoot ainda exige testes e bibliotecas do runtime."
+echo "Configuração: linux-chromeos ARM64 com Ozone/X11."
