@@ -15,7 +15,7 @@ fi
 git -C "$DONOR_DIR" checkout --detach "$DONOR_PIN"
 git -C "$DONOR_DIR" sparse-checkout init --cone 2>/dev/null || true
 git -C "$DONOR_DIR" sparse-checkout set \
-  LICENSE LICENSES \
+  LICENSES \
   app/android/app/src/main/aidl/com/orailnoor/droiddesk/x11 \
   app/android/app/src/main/java/com/termux/x11 \
   app/android/app/src/main/jniLibs/arm64-v8a \
@@ -36,7 +36,7 @@ cp "$DONOR_DIR/app/android/app/src/main/java/com/termux/x11/utils/"*.java "$ANDR
 cp "$DONOR_DIR/app/android/app/src/main/kotlin/com/orailnoor/droiddesk/x11/"*.kt "$ANDROID/kotlin/com/orailnoor/droiddesk/x11/"
 cp "$DONOR_DIR/app/android/app/src/main/aidl/com/orailnoor/droiddesk/x11/"*.aidl "$ANDROID/aidl/com/orailnoor/droiddesk/x11/"
 cp "$DONOR_DIR/app/android/app/src/main/jniLibs/arm64-v8a/"*.so "$ANDROID/jniLibs/arm64-v8a/"
-cp "$DONOR_DIR/LICENSE" "$ROOT/third_party/droiddesk-host/LICENSE"
+git -C "$DONOR_DIR" show "$DONOR_PIN:LICENSE" > "$ROOT/third_party/droiddesk-host/LICENSE"
 cp -a "$DONOR_DIR/LICENSES" "$ROOT/third_party/droiddesk-host/"
 printf '%s\n' "$DONOR_PIN" > "$ROOT/third_party/droiddesk-host/UPSTREAM_COMMIT"
 
