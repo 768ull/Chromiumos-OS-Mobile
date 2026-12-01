@@ -13,7 +13,7 @@ From a Linux build host with this repository checked out:
 ```bash
 export CHROMIUMOS_WORKSPACE="$HOME/chromiumos-x6882"
 export REPO_JOBS=8
-scripts/build-chromiumos.sh sync
+bash scripts/build-chromiumos.sh sync
 ```
 
 The script initializes the public Google ChromiumOS manifest (`https://chromium.googlesource.com/chromiumos/manifest`, branch `main`), synchronizes the source, and stages `boards/infinix-x6882/overlay` as `src/overlays/overlay-infinix-x6882`.
@@ -21,7 +21,7 @@ The script initializes the public Google ChromiumOS manifest (`https://chromium.
 ## Compile ChromiumOS packages
 
 ```bash
-scripts/build-chromiumos.sh packages
+bash scripts/build-chromiumos.sh packages
 ```
 
 This compiles the board package set. It does not prove that the device kernel or boot process works.
@@ -31,10 +31,10 @@ This compiles the board package set. It does not prove that the device kernel or
 ```bash
 export X6882_KERNEL_SOURCE=/absolute/path/to/full-x6882-linux-kernel-source
 export X6882_KERNEL_DEFCONFIG=/absolute/path/to/matching-x6882_defconfig
-scripts/build-chromiumos.sh image
+bash scripts/build-chromiumos.sh image
 ```
 
-The script deliberately stops unless the supplied kernel path contains a real source tree (`Makefile`, `arch/arm64`, `drivers`) and the matching defconfig exists. Passing this structural check still does not prove driver, KVM, ABI, bootloader or partition compatibility; those must be ported and tested before flashing.
+The script deliberately stops unless the supplied kernel path contains a real source tree (`Makefile`, `arch/arm64`, `drivers`), the matching defconfig exists and the X6882-specific kernel/BSP/boot integration has been validated. Passing those structural checks alone does not prove driver, KVM, ABI, bootloader or partition compatibility; those must be ported and tested before flashing.
 
 ## Why a normal Actions job does not build the final image
 
