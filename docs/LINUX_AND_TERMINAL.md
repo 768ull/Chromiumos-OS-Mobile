@@ -6,6 +6,15 @@ O projeto pretende oferecer um ambiente Linux ARM64 **dentro do aplicativo Andro
 
 A Activity Android será o gerenciador da sessão e a ponte para tela/entrada. O terminal Linux real deverá executar no ambiente convidado, não como um texto falso nem como `/system/bin/sh` apresentado como se fosse Linux independente.
 
+## Kernel visto pelo terminal
+
+Há duas formas diferentes de executar Linux, e elas não devem ser confundidas:
+
+- **Container rootless/PRoot:** compartilha o kernel que já está rodando no Android. Assim, comandos como `uname -r` mostram o kernel Android do aparelho. Isso permite inspecionar parte do kernel hospedeiro, mas não concede acesso administrativo, não libera módulos/driver OEM e não transforma o Android em um kernel ChromiumOS.
+- **Máquina virtual:** o Linux convidado usa o kernel virtualizado que acompanha a VM. O Android continua controlando o hardware físico, mas o terminal convidado não está executando diretamente sobre o kernel Android.
+
+O projeto precisa testar primeiro um ambiente Linux ARM64 sem root para confirmar o que o firmware permite. A decisão entre container e VM será baseada no diagnóstico do X6882, e a interface Ash será uma etapa separada.
+
 ## Pacotes e aplicativos
 
 Quando uma distribuição convidada Debian ARM64 estiver integrada:
