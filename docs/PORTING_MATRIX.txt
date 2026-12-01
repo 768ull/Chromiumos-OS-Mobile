@@ -1,72 +1,72 @@
-CHROMIUMOS MOBILE - MATRIZ DE PORTABILIDADE
-===========================================
+CHROMIUMOS MOBILE - MATRIZ DO PORTE NATIVO
+==========================================
 
 OBJETIVO
 --------
-Reaproveitar ideias, configuracoes e codigo reutilizavel dos overlays
-ChromiumOS comunitarios para criar uma interface e um ambiente nativo Android.
-O APK nao substitui o Android nem inicializa um kernel ChromiumOS.
+Portar o ChromiumOS de codigo aberto como sistema nativo inicializavel para
+o Infinix HOT 50 (X6882), sem substituir a interface por um launcher Android
+e sem transformar o produto final em um APK.
 
-FONTES ANALISADAS
------------------
-1. https://github.com/768ull/maru
-   - Distribuicao baseada em ChromiumOS; usa arvore de build, depot_tools,
-     repo sync, chroot e build_image.
-   - Gera imagens de sistema Linux, nao APK Android.
-2. https://github.com/768ull/chromiumos
-   - Overlay de builds especiais, principalmente para plataformas de PC.
-   - Configuracoes de kernel e pacotes dependem do board alvo.
-3. https://github.com/768ull/overlay-fydetab_duo-openfyde
-   - Overlay/BSP direcionado ao board FydeTab Duo; nao e generico para telefones.
+FONTES ORIGINAIS
+----------------
+1. upstream/maru
+   Referencia de distribuicao ChromiumOS, overlays e processo de build.
+2. upstream/chromiumos
+   Referencia de pacotes, configuracoes de kernel e overlays.
+3. upstream/overlay-fydetab_duo-openfyde
+   Referencia ARM64/tablet/touch/BSP. O alvo original usa Rockchip RK3588;
+   kernel, DTB, firmware e drivers nao podem ser usados diretamente no MT6789.
 
-REAPROVEITAR
+BASE OFICIAL
 ------------
-- Conceitos visuais de desktop, launcher, prateleira e painel.
-- Comportamentos do modo tablet adaptados a telas Android e ao toque.
-- Codigo independente de hardware/kernel, licencas e avisos aplicaveis.
-- Documentacao e conhecimento de organizacao de sistema.
+O codigo-base completo e sincronizado do manifesto publico:
+https://chromium.googlesource.com/chromiumos/manifest
+O build utiliza repo, cros_sdk, setup_board, build_packages e build_image.
 
-MODO TABLET
------------
-O launcher detecta telas largas e ativa automaticamente uma apresentacao
-otimizada para toque: botoes maiores, grade de aplicativos com mais colunas,
-largura de conteudo limitada e titulo/indicador de modo tablet. Em telefones
-estreitos permanece a distribuicao compacta. A deteccao e visual; nao altera
-o modo de kernel nem o modo de sistema do Android.
+ALVO DO DISPOSITIVO
+-------------------
+- Infinix HOT 50 / X6882
+- MediaTek MT6789 / Helio G100
+- ARM64, Cortex-A76 + Cortex-A55
+- Mali-G57 MC2
+- Board ChromiumOS: infinix-x6882
 
-KERNEL ANDROID E TERMINAL
--------------------------
-Todos os processos do APK executam sobre o kernel Linux que ja esta em uso
-pelo Android do proprio telefone. O terminal inicial usa /system/bin/sh e as
-ferramentas disponiveis no Android (por exemplo, Toybox). Ele pode consultar
-informacoes acessiveis ao usuario do app, como uname, /proc/version e getprop.
+INTERFACE ORIGINAL A PRESERVAR
+------------------------------
+Construir a interface upstream ChromiumOS/Ash, incluindo desktop,
+launcher, shelf/barra de tarefas, area de status, configuracoes rapidas,
+Files, browser e experiencia de toque/tablet. Nao recriar isso como tela
+de Activity Android. O modo tablet e os comportamentos touchscreen devem
+vir do proprio shell ChromiumOS e da configuracao do board.
 
-Um ambiente userland Debian/Alpine ARM64 pode ser uma etapa posterior via
-PRoot sem substituir o kernel Android. PRoot nao concede root nem acesso
-irrestrito aos drivers ou dispositivos protegidos.
+LINUX E TERMINAL
+----------------
+Manter Linux, Gentoo/Portage e emerge no sistema base. Manter Crosh e a
+experiencia do ChromeOS Terminal. Para apps Linux graficos, integrar os
+componentes Crostini upstream: crosvm, Termina, Concierge, Cicerone,
+LXD, Sommelier e Garcon. A disponibilidade depende de KVM ou backend de
+virtualizacao ARM64 suportado pelo kernel/SoC.
 
-DRIVERS E COMPONENTES DO TELEFONE
----------------------------------
-O hardware continua usando kernel, modulos, firmware, HALs e servicos fornecidos
-pela fabricante para aquele modelo. Para usar camera, audio, GPU, tela, modem,
-Wi-Fi, Bluetooth, sensores, bateria, USB e armazenamento, o app deve integrar
-as APIs e intents Android apropriados, respeitando permissoes e restricoes.
+Formatos planejados:
+- .deb no container Debian via apt.
+- .crx e PWAs no Chromium.
+- tar.gz/source no ambiente Linux quando arquitetura e dependencias batem.
+- AppImage, Flatpak e RPM dependem de runtimes/guest distro adicionais.
+- pacotes do proprio sistema via Portage/eBuild.
 
-Drivers do Chromebook/FydeTab Duo nao devem ser copiados para o telefone:
-modulos .ko, firmware, device tree e configuracoes de kernel sao especificos
-do hardware e da versao do kernel. Um APK comum nao pode substituir drivers,
-HALs ou carregar modulos do kernel.
+O ARC/Google Play nao e presumido: componentes proprietarios/licenciados
+do Google nao fazem parte de uma build publica simples do ChromiumOS.
 
-NAO PORTAR PARA DENTRO DO APK
------------------------------
-- Kernel ChromiumOS, modules .ko, firmware ou drivers compilados para outro board.
-- Portage/eBuilds, chroot, depot_tools, repo sync, build_packages/build_image.
-- Servicos de boot ou init que dependam de controle do sistema.
-- Binarios amd64/x86 dentro de um APK Android ARM64.
-- Componentes que exigem root ou substituicao da ROM.
+BLOQUEIO ATUAL
+--------------
+A arvore publica consultada do kernel X6882 contem Image.gz, DTB/DTBO,
+modulos precompilados e kernel-headers, mas nao contem codigo-fonte Linux
+completo nem defconfig. E insuficiente para portar/reconfigurar o kernel
+ChromiumOS e provar boot, KVM ou drivers. Detalhes em
+boards/infinix-x6882/KERNEL_PORT_STATUS.md.
 
-FUTURA ROM
-----------
-Uma ROM de sistema real exige suporte especifico ao modelo exato do telefone:
-bootloader, kernel, device tree, vendor blobs, HALs, firmware, particoes e
-mecanismo de recuperacao. E um projeto separado e nao um APK instalavel comum.
+POLITICA DE BUILD
+-----------------
+O build de pacotes ARM64 nao significa que o telefone inicializa.
+O script impede publicar uma imagem final ate que kernel, BSP, DTB,
+layout de particoes, boot chain e recovery estejam portados e validados.
