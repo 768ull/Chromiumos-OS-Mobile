@@ -44,5 +44,11 @@
             android:enabled="true"
             android:exported="false"
             android:process=":x11" />
+
+        <service
+            android:name=".runtime.AshSessionService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 </manifest>
