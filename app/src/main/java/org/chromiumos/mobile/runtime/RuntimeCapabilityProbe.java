@@ -34,7 +34,7 @@ public final class RuntimeCapabilityProbe {
                 (pm.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN) ? "sim" : "não"));
 
         boolean avf = Build.VERSION.SDK_INT >= 34
-                && pm.hasSystemFeature(PackageManager.FEATURE_VIRTUALIZATION_FRAMEWORK);
+                && pm.hasSystemFeature("android.software.virtualization_framework");
         lines.add("Android Virtualization Framework anunciado: " + (avf ? "sim" : "não"));
         lines.add("AVF: APIs de VM exigem permissão de sistema; esta checagem não concede acesso.");
 
