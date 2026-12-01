@@ -127,6 +127,10 @@ jobs:
             exit 1
           fi
 
+      - name: Download ARM64 Debian sysroot before publishing the shared snapshot
+        working-directory: .cache/chromium/src
+        run: python3 build/linux/sysroot_scripts/install-sysroot.py --arch=arm64
+
       - name: Publish shared download snapshot for the separate Ash build
         id: save_source_cache
         uses: actions/cache/save@v4
