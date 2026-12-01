@@ -29,7 +29,13 @@ public class MainActivity extends Activity {
         public void onReceive(Context context, Intent intent) {
             if (status != null && AshSessionService.ACTION_STATUS.equals(intent.getAction())) {
                 String message = intent.getStringExtra(AshSessionService.EXTRA_STATUS);
-                if (message != null) status.setText(message);
+                if (message != null) {
+                    if (message.startsWith("Sessão ChromiumOS Ash iniciada")) {
+                        status.setVisibility(View.GONE);
+                    } else {
+                        status.setText(message);
+                    }
+                }
             }
         }
     };
