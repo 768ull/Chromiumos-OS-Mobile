@@ -20,7 +20,8 @@ git -C "$DONOR_DIR" sparse-checkout set \
   app/android/app/src/main/aidl/com/orailnoor/droiddesk/x11 \
   app/android/app/src/main/java/com/termux/x11 \
   app/android/app/src/main/jniLibs/arm64-v8a \
-  app/android/app/src/main/kotlin/com/orailnoor/droiddesk/x11
+  app/android/app/src/main/kotlin/com/orailnoor/droiddesk/x11 \
+  app/android/app/src/main/kotlin/com/orailnoor/droiddesk/runtime
 
 ANDROID="$ROOT/app/src/main"
 mkdir -p \
