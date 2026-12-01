@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: chromiumos-ash-arm64-${{ github.ref }}
@@ -22,6 +23,26 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:
+      - name: Cancel stale duplicate Ash builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          STALE_RUNS="$(gh api --paginate "/repos/$GITHUB_REPOSITORY/actions/runs?per_page=100" \
+            --jq '.workflow_runs[]
+              | select(
+                  .name == "Build ChromiumOS Ash ARM64 Runtime"
+                  and .path == ".github/workflows/build-ash-arm64.yml"
+                  and .head_branch == "main"
+                  and (.id | tostring) != env.GITHUB_RUN_ID
+                  and .status != "completed"
+                )
+              | .id')"
+          for stale_id in $STALE_RUNS; do
+            echo "Canceling stale duplicate Ash build $stale_id"
+            gh api --method POST "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_id/cancel" || true
+          done
+
       - name: Expand temporary build disk
         uses: easimon/maximize-build-space@c28619d8999a147d5e09c1199f84ff6af6ad5794
         with:
