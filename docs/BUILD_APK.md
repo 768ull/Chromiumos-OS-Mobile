@@ -1,94 +1,56 @@
-# Instruções para gerar o APK do porte ChromiumOS
+# Construir o APK ChromiumOS Mobile
 
-## Situação atual — leia antes de compilar
+## Estado real
 
-**Ainda não existe um APK do porte ChromiumOS pronto para ser gerado.** O aplicativo Android que está no módulo `app/` é apenas um hospedeiro de diagnóstico e não contém o desktop Ash, Settings, Files, Terminal nem o runtime Linux. Não use `assembleDebug`, `assembleRelease` ou as Releases antigas para tentar obter o sistema: esses comandos só recompilam o protótipo Android genérico.
+O APK funcional do porte ainda não foi gerado. As Releases antigas eram protótipos Android de diagnóstico e não incluíam Ash, Files, Settings, Terminal ou runtime Linux.
 
-O workflow chamado **Validate ChromiumOS Android Port Sources** também **não cria APK**. Ele apenas confere a sintaxe dos scripts e a presença dos arquivos de arquitetura.
+O workflow **Validate ChromiumOS Android Port Sources** valida scripts e documentos; não gera APK. O workflow **Collect ChromiumOS Android Port Sources** baixa componentes originais selecionados e publica um bundle-fonte, não um APK.
 
-A publicação de APK só deve ser habilitada depois que a integração real estiver concluída. Isso evita gerar outro arquivo pequeno que instala, mas não contém o sistema Chromebook.
-
-## O que pode ser construído agora: o código original Chromium/Ash
-
-Esta primeira etapa produz o binário Chromium com a configuração experimental ChromeOS/Linux. Ela ainda não produz um APK.
-
-### Requisitos do computador
-
-Use um computador Linux de 64 bits, preferencialmente Ubuntu. A documentação oficial do Chromium recomenda pelo menos 8 GB de RAM, mais de 16 GB é recomendado, e cerca de 100 GB livres em disco para checkout e compilação. O trabalho não deve ser executado no Infinix como se fosse uma compilação Android comum.
-
-### Passo 1 — baixar o repositório
-
-```bash
-git clone https://github.com/768ull/Chromiumos-OS-Mobile.git
-cd Chromiumos-OS-Mobile
-```
-
-### Passo 2 — buscar o Chromium original e suas dependências
-
-```bash
-bash scripts/fetch_chromium_ash.sh
-```
-
-O script clona `depot_tools`, baixa `chromium/src`, ativa `target_os = ['chromeos']` no checkout e executa `gclient sync`.
-
-### Passo 3 — tentar compilar o alvo ARM64 experimental
-
-```bash
-bash scripts/build_chromium_ash_arm64.sh
-```
-
-A saída esperada, caso a configuração experimental e o toolchain sejam compatíveis, é:
-
-```text
-.cache/chromium/src/out/chromeos-mobile-arm64/chrome
-```
-
-Confirme a arquitetura com:
-
-```bash
-file .cache/chromium/src/out/chromeos-mobile-arm64/chrome
-readelf -h .cache/chromium/src/out/chromeos-mobile-arm64/chrome | grep -E 'Class:|Machine:'
-```
-
-O resultado precisa indicar ELF de 64 bits para AArch64. Se o GN ou o Ninja falhar, guarde o log completo: a configuração cross-compile do Chromium/Ash para este alvo ainda é experimental e não deve ser considerada aprovada antes dessa validação.
-
-### Passo 4 — buscar os componentes originais do ChromeOS
-
-```bash
-bash scripts/fetch_chromeos_platform_sources.sh
-```
-
-Isso baixa os repositórios upstream Platform2 e libapps (Terminal/hterm). Baixar o código não significa que os daemons já estejam adaptados ou funcionando no Android.
-
-## Como gerar o APK completo — etapa ainda bloqueada
-
-O APK verdadeiro só poderá ser gerado depois destes itens estarem implementados e testados:
-
-1. Binário Chromium/Ash ARM64 e bibliotecas/assets necessários, empacotados em um runtime Linux compatível.
-2. Serviço Android que inicia e supervisiona a sessão Ash real.
-3. Ponte de display para mostrar a sessão Ash na tela do telefone, sem substituir a interface por uma tela desenhada em Java.
-4. Integração de toque, teclado, mouse/gestos, rotação, clipboard e ciclo de vida.
-5. Integração Android para armazenamento, áudio, rede e permissões, respeitando os drivers e HALs do Infinix.
-6. Terminal conectado a um shell Linux real; Settings e Files conectados aos serviços reais disponíveis.
-7. Processo de build que empacota esses componentes no APK e valida instalação/atualização no X6882.
-
-**Depois** dessas condições, será criado um workflow manual chamado **Build ChromiumOS Mobile APK**. O procedimento será: abrir o separador **Actions**, escolher esse workflow, tocar em **Run workflow**, selecionar a branch `main` e iniciar. O APK assinado será publicado na secção **Releases** e/ou como artefacto da execução. Esse workflow ainda não existe porque hoje ele produziria somente o protótipo genérico.
-
-## O que executar no GitHub agora
-
-Para verificar que os scripts e documentos estão consistentes:
+## Coletar as fontes automaticamente
 
 1. Abra **Actions** no repositório.
-2. Escolha **Validate ChromiumOS Android Port Sources**.
-3. Toque em **Run workflow** e selecione `main`.
-4. Aguarde o resultado verde.
+2. Escolha **Collect ChromiumOS Android Port Sources**.
+3. Toque em **Run workflow** na branch main.
+4. Ao terminar, abra o artefato **chromiumos-android-port-sources**.
 
-Esse teste valida os arquivos; **não entrega APK**.
+Isso baixa Ash, Settings, Files, System API, Platform2, Terminal/hterm e a camada Android X11/PRoot a partir dos repositórios públicos. Você não precisa enviar esses arquivos manualmente.
 
-## Fontes upstream
+## Preparar o binário real Ash ARM64
 
-- Chromium/Ash: https://chromium.googlesource.com/chromium/src.git
-- ChromeOS Platform2: https://chromium.googlesource.com/chromiumos/platform2.git
-- Terminal/hterm: https://chromium.googlesource.com/apps/libapps.git
-- Guia oficial de build ChromeOS/Linux: https://chromium.googlesource.com/chromium/src/+/main/docs/chromeos_build_instructions.md
-- Requisitos de build Linux do Chromium: https://chromium.googlesource.com/chromium/src/+/main/docs/linux/build_instructions.md
+A compilação completa do Chromium não cabe no runner gratuito padrão do GitHub. Para o primeiro build ARM64, use um host Linux com pelo menos 100 GB livres e mais de 16 GB RAM, como recomenda a documentação upstream.
+
+~~~bash
+git clone https://github.com/768ull/Chromiumos-OS-Mobile.git
+cd Chromiumos-OS-Mobile
+bash scripts/fetch_chromium_ash.sh
+bash scripts/build_chromium_ash_arm64.sh
+~~~
+
+O script tenta compilar experimentalmente o modo linux-chromeos com target_os="chromeos", target_cpu="arm64" e is_chromeos_device=false. Ele instala o sysroot Linux ARM64 e verifica o cabeçalho ELF. O resultado precisa identificar AArch64. Esta compilação ainda deve ser validada com o Chromium do commit que for baixado.
+
+Busque também os serviços e o Terminal:
+
+~~~bash
+bash scripts/fetch_chromeos_platform_sources.sh
+~~~
+
+## O que falta antes do APK final
+
+- Integrar ao app Android o servidor X11 nativo embutido do DroidDesk, mantendo GPL-3.0, GPL-2.0 quando aplicável e todos os avisos.
+- Criar uma SurfaceView nativa que exiba a sessão Ash e encaminhe toque, teclado, mouse e clipboard.
+- Empacotar um userland glibc ARM64 com todas as bibliotecas e recursos do Chrome.
+- Iniciar o binário chrome com os argumentos do modo linux-chromeos.
+- Adaptar os serviços D-Bus do ChromeOS para Android; validar Settings, Files e Terminal com backends reais.
+- Testar tela, GPU Mali, áudio, Wi-Fi, Bluetooth, bateria, sensores e armazenamento no Infinix HOT 50 X6882.
+- Só então assinar e publicar o APK.
+
+O PRoot compartilha o kernel Android, não dá root e não é Crostini. O modo upstream linux-chromeos é uma sessão Ash experimental em X11 com stubs para vários serviços; não é ChromeOS completo.
+
+## Limite do GitHub Actions gratuito
+
+A documentação do GitHub lista o runner Linux padrão para repositórios públicos com 4 CPUs, 16 GB RAM e 14 GB SSD. A documentação do Chromium recomenda pelo menos 100 GB livres para checkout e compilação e mais de 16 GB RAM. Por isso, a coleta de fontes selecionadas cabe no Actions, mas compilar o Chromium/Ash completo no runner gratuito padrão não é uma promessa realista.
+
+## Fontes
+- https://chromium.googlesource.com/chromium/src/+/refs/heads/main/docs/chromeos_build_instructions.md
+- https://chromium.googlesource.com/chromium/src/+/refs/heads/main/docs/linux/build_instructions.md
+- https://github.com/orailnoor/DroidDesk
