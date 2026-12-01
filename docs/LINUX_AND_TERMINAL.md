@@ -1,41 +1,25 @@
-# Linux environment, applications and Terminal
+# Linux, Terminal e aplicativos
 
-Linux is not being removed. ChromiumOS itself is a Linux-based system with a Gentoo/Portage package environment. The port must retain that base and the upstream command-line tooling.
+O projeto pretende oferecer um ambiente Linux ARM64 **dentro do aplicativo Android**, mas esse ambiente ainda não está empacotado.
 
-## Native host environment
+## Terminal
 
-- Linux kernel and ChromiumOS userspace remain the operating system foundation.
-- Portage/`emerge` is the native system package manager for ChromiumOS packages.
-- Crosh is the ChromeOS command shell.
-- The ChromeOS Terminal app is the user entry point for the Linux development environment.
+A Activity Android será o gerenciador da sessão e a ponte para tela/entrada. O terminal Linux real deverá executar no ambiente convidado, não como um texto falso nem como `/system/bin/sh` apresentado como se fosse Linux independente.
 
-## Linux desktop applications
+## Pacotes e aplicativos
 
-The intended Chromebook-style environment is Crostini:
+Quando uma distribuição convidada Debian ARM64 estiver integrada:
+- `.deb`: instalar com `apt` dentro do Debian convidado.
+- `.tar.gz` / código-fonte: extrair e compilar quando arquitetura e dependências forem compatíveis.
+- AppImage, Flatpak e RPM: dependem do runtime e das bibliotecas que forem incluídas no guest.
+- `.crx` e PWAs: dependem do Chromium e da integração de sessão gráfica.
 
-`Terminal → Concierge/Cicerone → crosvm → Termina VM → LXD container → Linux applications`
+Pacotes do próprio Android continuam sendo instalados pelo Android. Pacotes Linux não podem modificar o kernel ou os drivers OEM do host.
 
-Upstream components include:
-- `chromeos-base/crosvm`
-- `chromeos-base/vm_host_tools` (Concierge/Cicerone and host orchestration)
-- `chromeos-base/crostini_client`
-- `chromeos-base/vm_guest_tools`
-- `chromeos-base/sommelier`
-- `chromeos-base/termina_container_tools`
-- Termina and its container guest tools
+## ChromiumOS/Ash
 
-The architecture uses a VM for isolation, with a Linux container inside it. On ARM64, the guest must be built for ARM64; x86-only binaries do not become ARM binaries automatically. The X6882 port must provide a working KVM or supported MediaTek virtualization backend before Crostini is advertised as functional.
+A intenção é compilar a interface ChromiumOS/Ash com o modo Linux/ChromeOS, se a combinação ARM64 + backend gráfico for viável. A documentação oficial informa que nesse modo partes dos serviços do sistema são stubs e a UI roda em uma janela Linux. Isso não equivale a Crostini nem a um Chromebook completo.
 
-## File/package formats
+## Virtualização e segurança
 
-- `.deb`: first-class target for the Debian Linux container, installed with `apt` inside the container.
-- `.tar.gz` / source archives: can be unpacked and built in the Linux environment when dependencies and CPU architecture match.
-- `.AppImage`, Flatpak and RPM: possible only when their required runtime, FUSE/portals or a suitable guest distro are installed; not guaranteed by the base port.
-- Chromium extensions (`.crx`) and Progressive Web Apps: handled by the Chromium browser and ChromeOS app integration.
-- ChromeOS system packages: built/installed through the ChromiumOS Portage/eBuild pipeline, not by double-clicking a Debian package on the host.
-
-Android APK / Google Play support is a separate runtime (ARC/ARCVM) and is not assumed here. Public ChromiumOS source alone does not provide every proprietary Google Play service or licensing component.
-
-## What this port must not do
-
-Do not replace Terminal with a fake prompt running `/system/bin/sh`. Do not launch Linux apps in an Android WebView. Do not remove Portage, crosvm, Termina, Crostini orchestration or the native ChromeOS Files/desktop integration to make an APK smaller.
+Crostini normalmente depende de uma pilha de VM, ferramentas host e guest. Não anunciaremos Concierge/Cicerone, crosvm, Termina, LXD ou KVM como funcionais antes de uma implementação integrada e de testes reais no X6882. Um container rootless é uma alternativa diferente e terá nome/limitações próprios.
