@@ -1,0 +1,6 @@
+# Native ChromiumOS board baseline for the Infinix X6882.
+# Do not copy the Android BoardConfig.mk from LineageOS into this profile.
+USE=""
+LINUX_FIRMWARE=""
+BOARD_COMPILER_FLAGS=""
+CHROMEOS_KERNEL_ARCH="arm64"
