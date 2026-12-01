@@ -1,0 +1,33 @@
+CHROMIUMOS MOBILE - ESQUEMAS DE ASSINATURA APK
+================================================
+
+V1 - JAR SIGNING
+----------------
+Esquema historico baseado em assinaturas JAR. Ajuda na compatibilidade com
+versoes antigas do Android. Nao e uma chave separada: usa o certificado da
+mesma chave de release.
+
+V2 - APK SIGNATURE SCHEME V2
+----------------------------
+Verifica a integridade do APK por meio do bloco de assinatura APK. Suportado a
+partir do Android 7.0.
+
+V3 - APK SIGNATURE SCHEME V3
+----------------------------
+Acrescenta suporte a informacoes de rotacao/linhagem de certificados. Suportado
+a partir do Android 9.
+
+V4 - APK SIGNATURE SCHEME V4
+----------------------------
+Gera uma assinatura complementar em arquivo .idsig, usada especialmente no
+fluxo de instalacao incremental. O arquivo .idsig e separado do APK e deve ser
+distribuido junto quando o fluxo de instalacao precisar dele.
+
+UMA CHAVE, VARIOS ESQUEMAS
+--------------------------
+V1, V2, V3 e V4 sao formatos/esquemas de assinatura, nao quatro chaves
+independentes. A configuracao deste projeto habilita os quatro esquemas para
+a assinatura de release quando a chave privada correta estiver configurada.
+
+A assinatura de debug gerada automaticamente pelo Gradle nao e a chave de
+release permanente e nao deve ser usada para distribuir atualizacoes.
