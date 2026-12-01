@@ -46,8 +46,8 @@ LORIE="$ANDROID/java/com/termux/x11/LorieView.java"
 sed -i \
   -e '/^import dalvik\.annotation\.optimization\.CriticalNative;$/d' \
   -e '/^import dalvik\.annotation\.optimization\.FastNative;$/d' \
-  -e '/^[[:space:]]*@CriticalNative[[:space:]]*$/d' \
-  -e '/^[[:space:]]*@FastNative[[:space:]]*$/d' \
+  -e 's/@CriticalNative[[:space:]]*//g' \
+  -e 's/@FastNative[[:space:]]*//g' \
   "$LORIE"
 
 echo "Imported Termux:X11 Android host from commit $DONOR_PIN"
