@@ -2,6 +2,8 @@ name: Signed Android Release
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ "main" ]
 
 permissions:
   contents: read
@@ -50,6 +52,13 @@ jobs:
           set -euo pipefail
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/chromiumos-mobile-release.jks"
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/chromiumos-mobile-release.jks" >> "$GITHUB_ENV"
+
+      - name: Validate keystore and alias
+        shell: bash
+        run: |
+          set -euo pipefail
+          keytool -list -keystore "$RUNNER_TEMP/chromiumos-mobile-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          test -s "$RUNNER_TEMP/chromiumos-mobile-release.jks"
 
       - name: Build signed release APK
         run: gradle --no-daemon :app:assembleRelease
