@@ -1,30 +1,29 @@
-# Statuso real da implementação
+# Estado real da implementação
 
-## Concluído nesta reorganização
+## Correção da direção
+O produto não é um launcher Android que imita Chromebook. É um porte de código real ChromiumOS/ChromeOS para sessão hospedada pelo Android.
 
-- [x] Reposicionar o projeto como APK Android hospedeiro, não firmware que inicializa o telefone.
-- [x] Preservar os três repositórios de referência sob `upstream/`.
-- [x] Criar o módulo Gradle `:app` com Activity Android nativa em Java.
-- [x] Criar diagnóstico de fabricante/modelo, Android, ABI, touchscreen, armazenamento e possíveis nós de virtualização.
-- [x] Criar contrato `GuestRuntimeController` para não misturar interface com o backend.
-- [x] Separar a documentação do kernel Android hospedeiro, Linux convidado e interface ChromiumOS/Ash.
-- [x] Desativar a antiga rotina que tratava o X6882 como uma placa ChromiumOS inicializável diretamente.
-- [x] Preparar um workflow manual de compilação do APK de depuração.
+Os APKs `v0.1.x` eram protótipos de diagnóstico: não incluíam Chromium, Ash, Settings, Files, Terminal ou runtime. Não são o porte solicitado.
 
-## Ainda pendente — não declarar como funcional
+## Feito nesta etapa
+- [x] Inspecionar os três snapshots em `upstream/`.
+- [x] Confirmar `768ull/chromiumos` como overlay antigo, Maru como distribuição R80/AMD64 e FydeTab Duo como RK3588.
+- [x] Identificar fontes oficiais Chromium/Ash, Platform2, Terminal/libapps e crosvm.
+- [x] Adicionar scripts de checkout Chromium, Platform2 e libapps.
+- [x] Adicionar configuração experimental `linux-chromeos` ARM64.
+- [x] Adicionar comando de prova Ash via X11, sem UI substituta.
+- [x] Interromper publicação automática de APKs genéricos.
 
-- [ ] Executar o build Android e confirmar o APK.
-- [ ] Instalar o APK no Infinix HOT 50 e analisar o diagnóstico real.
-- [x] Registrar uma estratégia rootless como primeira prova de conceito; VM acelerada fica opcional e depende de acesso real a KVM/GenieZone.
-- [ ] Executar o protótipo rootless e medir ptrace, syscalls, rede, armazenamento e limites SELinux no X6882.
-- [ ] Iniciar uma distribuição Linux ARM64 mínima e testar terminal, rede, armazenamento e áudio.
-- [ ] Integrar o transporte gráfico nativo entre o ambiente Linux e a Activity.
-- [ ] Compilar e executar Chromium/Ash em modo Linux-ChromeOS para ARM64.
-- [ ] Integrar e validar toque, teclado, mouse, clipboard, tablet mode e telas externas.
-- [ ] Testar consumo de RAM, armazenamento, temperatura, bateria e suspensão.
-- [ ] Preparar instalação/download separado da imagem convidada e atualização segura.
-- [ ] Configurar a chave de release permanente antes de distribuir APK atualizável.
+## Pendente
+- [ ] Executar checkout Chromium em host Linux.
+- [ ] Compilar Ash ARM64 e verificar ELF AArch64.
+- [ ] Empacotar bibliotecas/assets em userland glibc ARM64.
+- [ ] Implementar ponte gráfica Android ↔ X11/Wayland/Ash.
+- [ ] Adaptar Settings, Files e status area às APIs Android.
+- [ ] Integrar Terminal/hterm e shell Linux ARM64.
+- [ ] Provar KVM/GenieZone/crosvm antes de considerar Crostini.
+- [ ] Testar GPU Mali, áudio, câmera, sensores, Wi-Fi, Bluetooth, armazenamento e suspensão.
+- [ ] Gerar e instalar APK de distribuição no X6882.
 
-## Resultado desta fase
-
-A estrutura de projeto e o caminho de compilação Android estão preparados. O APK completo com desktop ChromiumOS/Ash **não está pronto** e não foi gerado nesta fase. A próxima validação indispensável é no próprio X6882, porque o acesso ao hypervisor e à aceleração gráfica depende do firmware e das permissões reais do aparelho.
+## Próximo teste
+Em computador Linux: `bash scripts/fetch_chromium_ash.sh` e depois `bash scripts/build_chromium_ash_arm64.sh`. A primeira meta é o binário original Chrome/Ash ARM64, não outro APK de poucos KB.

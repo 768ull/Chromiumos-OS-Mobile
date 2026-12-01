@@ -1,56 +1,31 @@
-# ChromiumOS Mobile — aplicativo hospedeiro Android
+# ChromiumOS Mobile — porte de código aberto para Android
 
-Este repositório está sendo reorganizado para criar um **APK Android que hospeda e controla um ambiente Linux com a experiência ChromiumOS/Ash**, quando o backend compatível estiver disponível.
+O objetivo é usar o código original do ChromiumOS/ChromeOS, não imitar a interface com uma Activity Android. O shell alvo é o **Ash original**, com launcher, shelf, status area, configurações e UI de toque/tablet.
 
-**O APK não substitui o Android, não inicializa o telefone por fora do Android e não instala drivers no kernel do aparelho.** O Android continua sendo o sistema hospedeiro, usando o kernel, os drivers e os serviços da Infinix/MediaTek. O aplicativo usa as APIs Android para tela, toque, áudio, rede, armazenamento e demais recursos permitidos.
+## Sobre os APKs anteriores
+As Releases `v0.1.x` eram protótipos Android de diagnóstico: não continham Chromium, Ash, Files, Settings, Terminal nem Linux. Não são o porte solicitado. A publicação automática desses APKs genéricos foi interrompida. Uma nova Release só será criada quando o APK iniciar a sessão Ash real.
 
-## Objetivo do projeto
+## Fontes upstream
+- Chromium/Ash: https://chromium.googlesource.com/chromium/src.git
+- ChromiumOS manifest: https://chromium.googlesource.com/chromiumos/manifest.git
+- Serviços Platform2: https://chromium.googlesource.com/chromiumos/platform2.git
+- Terminal/hterm: https://chromium.googlesource.com/apps/libapps.git
+- crosvm: https://github.com/crosvm/crosvm
 
-- Aplicativo Android nativo, com suporte a toque, orientação retrato/paisagem e telas externas.
-- Diagnóstico real do aparelho antes de iniciar qualquer ambiente convidado.
-- Backend modular para ambiente Linux ARM64.
-- Preparação para executar a interface ChromiumOS/Ash dentro de uma sessão gráfica Linux, sem desenhar uma imitação da interface no Android.
-- Integração gradual de teclado, mouse, toque, áudio, rede e armazenamento.
-- APK pequeno: código do aplicativo e componentes necessários; imagens de sistema grandes serão instaladas/obtidas separadamente, não copiadas para dentro do APK sem necessidade.
+## Arquitetura
+Android 14 continua como hospedeiro no Infinix HOT 50 X6882: kernel, drivers MediaTek/Infinix, HALs e firmware permanecem sob controle do Android. O primeiro alvo é compilar Chromium com `target_os="chromeos"` para ARM64. O modo oficial `linux-chromeos` inclui a UI Ash original, mas tem stubs para vários serviços e mostra a sessão numa janela X11. A ponte gráfica para Android e os adaptadores de serviços ainda precisam ser feitos.
 
-## Hardware inicial
+PRoot compartilha o kernel Android, mas não é Crostini. Crostini depende de crosvm/KVM, Termina, Concierge, Cicerone, Tremplin e Garcon; virtualização no MT6789 ainda não foi comprovada.
 
-Dispositivo-alvo: **Infinix HOT 50 (X6882), MediaTek MT6789 / Helio G100, ARM64**. O diagnóstico do aplicativo verifica as capacidades realmente expostas pelo Android. A presença de um nó como `/dev/kvm` ou `/dev/gzvm` não prova, sozinha, que um app comum pode abri-lo ou executar uma VM.
+## Os snapshots antigos
+- `768ull/chromiumos` é overlay antigo de builds especiais, não o Chromium principal.
+- Maru é distribuição/overlay antiga com referências R80/AMD64.
+- FydeTab Duo é um board RK3588; seus drivers não servem no MT6789.
 
-Consulte [status da implementação](docs/IMPLEMENTATION_STATUS.md), [arquitetura Android hospedeira](docs/ANDROID_HOST_ARCHITECTURE.md), [seleção do backend](docs/BACKEND_SELECTION.md) e [perfil do aparelho](boards/infinix-x6882/README.md).
+## Construção
+- [Buscar e compilar Ash ARM64](source/README.md)
+- [Mapa dos componentes upstream](source/UPSTREAM_COMPONENTS.md)
+- [Arquitetura do porte](docs/CHROMEOS_ANDROID_PORT.md)
+- [Status real](docs/IMPLEMENTATION_STATUS.md)
 
-## Estado honesto da implementação
-
-- Estrutura do aplicativo Android: em preparação.
-- Diagnóstico do Android e dos possíveis backends: incluído no módulo `app`.
-- Interface de gerenciamento: não é uma área de trabalho falsa; informa o que está ou não disponível.
-- Imagem Linux/ChromiumOS convidada: ainda não integrada.
-- Backend de VM/container: ainda precisa ser validado no X6882.
-- Integração da sessão Ash e serviços ChromeOS: etapa posterior.
-- APK final com ambiente funcional: **ainda não produzido**.
-
-O Android Virtualization Framework não pode ser presumido como disponível para um APK comum: as APIs de VM são APIs de sistema e exigem permissão restrita. Por isso, o projeto detectará capacidades e não fingirá que uma VM foi iniciada quando o sistema não permitir.
-
-## Repositórios de origem mantidos pelo usuário
-
-Os três snapshots continuam preservados em `upstream/`:
-- `768ull/maru`
-- `768ull/chromiumos`
-- `768ull/overlay-fydetab_duo-openfyde`
-
-Eles são referências de código e organização. O overlay FydeTab Duo é voltado a Rockchip RK3588 e **não** fornece drivers para o MT6789.
-
-## Estrutura
-
-- `app/`: aplicativo Android nativo.
-- `runtime/`: contratos e documentação dos backends e da sessão convidada.
-- `boards/infinix-x6882/`: dados e limitações específicas do aparelho hospedeiro.
-- `docs/`: arquitetura, segurança, construção e formatos de aplicativos.
-- `scripts/`: validações e preparação de fontes.
-- `.github/workflows/build-android-apk.yml`: compilação release assinada e publicação automática em GitHub Releases.
-
-## Preparar e compilar
-
-Veja [construção e download do APK](docs/BUILDING_ANDROID_APP.md) e [configuração da assinatura](docs/SIGNING_SCOPE.md). Após a publicação, o botão **Releases (Versões)** aparece na página do repositório para baixar o APK. A preparação do APK é separada da integração ainda pendente da imagem Linux/Ash convidada.
-
-**Não use este projeto para desbloquear bootloader, gravar partições ou substituir o Android.** O objetivo atual é um aplicativo Android hospedeiro, não um porte de firmware.
+Não é firmware para gravar no aparelho. É porte de componentes ChromiumOS reais para uma sessão hospedada pelo Android.
