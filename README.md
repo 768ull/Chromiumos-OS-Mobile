@@ -1,50 +1,56 @@
-# ChromiumOS Mobile — Infinix HOT 50 (X6882)
+# ChromiumOS Mobile — aplicativo hospedeiro Android
 
-**A native, bootable ChromiumOS port for the Infinix HOT 50 (X6882). This is not an Android launcher or an APK-based imitation.**
+Este repositório está sendo reorganizado para criar um **APK Android que hospeda e controla um ambiente Linux com a experiência ChromiumOS/Ash**, quando o backend compatível estiver disponível.
 
-The system is based on the public ChromiumOS source tree and preserves its native Linux/Gentoo base, ChromeOS desktop shell, launcher, shelf, system tray, settings, Files app, browser and command-line tools. The initial hardware target is the Infinix X6882 (MediaTek MT6789 / ARM64).
+**O APK não substitui o Android, não inicializa o telefone por fora do Android e não instala drivers no kernel do aparelho.** O Android continua sendo o sistema hospedeiro, usando o kernel, os drivers e os serviços da Infinix/MediaTek. O aplicativo usa as APIs Android para tela, toque, áudio, rede, armazenamento e demais recursos permitidos.
 
-## What this repository is building
+## Objetivo do projeto
 
-- A ChromiumOS board target named `infinix-x6882`.
-- A device-specific Linux kernel/BSP port for the X6882, using its actual display, touchscreen, GPU, audio, camera, Wi-Fi, Bluetooth, sensors, storage and power hardware.
-- The original ChromiumOS/Ash interface: desktop, app launcher, shelf/taskbar, status area, quick settings and tablet/touch interaction. These are to be built from upstream ChromiumOS, not recreated in an Android activity.
-- The native Linux/Gentoo/Portage environment.
-- Crostini-style Linux applications: crosvm, Termina, Concierge/Cicerone, LXD/container guest tools, Sommelier and Garcon. This depends on working ARM64 virtualization and the required kernel features.
-- Crosh and the native ChromeOS Terminal experience.
-- Chromebook web apps and Chromium extensions. Linux `.deb` applications are intended to run inside the Debian Linux container; other formats depend on the guest distribution and runtime.
+- Aplicativo Android nativo, com suporte a toque, orientação retrato/paisagem e telas externas.
+- Diagnóstico real do aparelho antes de iniciar qualquer ambiente convidado.
+- Backend modular para ambiente Linux ARM64.
+- Preparação para executar a interface ChromiumOS/Ash dentro de uma sessão gráfica Linux, sem desenhar uma imitação da interface no Android.
+- Integração gradual de teclado, mouse, toque, áudio, rede e armazenamento.
+- APK pequeno: código do aplicativo e componentes necessários; imagens de sistema grandes serão instaladas/obtidas separadamente, não copiadas para dentro do APK sem necessidade.
 
-## Source code
+## Hardware inicial
 
-The official public ChromiumOS source is synchronized from:
+Dispositivo-alvo: **Infinix HOT 50 (X6882), MediaTek MT6789 / Helio G100, ARM64**. O diagnóstico do aplicativo verifica as capacidades realmente expostas pelo Android. A presença de um nó como `/dev/kvm` ou `/dev/gzvm` não prova, sozinha, que um app comum pode abri-lo ou executar uma VM.
 
-`https://chromium.googlesource.com/chromiumos/manifest`
+Consulte [arquitetura Android hospedeira](docs/ANDROID_HOST_ARCHITECTURE.md) e [perfil do aparelho](boards/infinix-x6882/README.md).
 
-The three user-maintained source copies are retained under `upstream/`:
-- `768ull/maru` — Maru distribution overlay/build conventions.
-- `768ull/chromiumos` — ChromiumOS package, kernel and board overlay references.
-- `768ull/overlay-fydetab_duo-openfyde` — ARM64 tablet/touch/BSP reference. Its Rockchip-specific kernel and drivers are **not** copied to the MediaTek phone.
+## Estado honesto da implementação
 
-Device-specific Android/LineageOS references and the GKI kernel build lead are recorded in `boards/infinix-x6882/DEVICE_SOURCES.md`. They are hardware references, not a drop-in ChromiumOS BSP.
+- Estrutura do aplicativo Android: em preparação.
+- Diagnóstico do Android e dos possíveis backends: incluído no módulo `app`.
+- Interface de gerenciamento: não é uma área de trabalho falsa; informa o que está ou não disponível.
+- Imagem Linux/ChromiumOS convidada: ainda não integrada.
+- Backend de VM/container: ainda precisa ser validado no X6882.
+- Integração da sessão Ash e serviços ChromeOS: etapa posterior.
+- APK final com ambiente funcional: **ainda não produzido**.
 
-## Important port status
+O Android Virtualization Framework não pode ser presumido como disponível para um APK comum: as APIs de VM são APIs de sistema e exigem permissão restrita. Por isso, o projeto detectará capacidades e não fingirá que uma VM foi iniciada quando o sistema não permitir.
 
-The public X6882 kernel fork contains a prebuilt `Image.gz`, DTB/DTBO, modules and headers, but no complete device kernel source or X6882 defconfig. A separate community project provides a build recipe for a generic Android Common GKI 5.10.272 kernel and reports testing on other MT6789 phones, but its device KMI/config checks are for an Itel RS4, not this Infinix. It is a lead to evaluate, not a verified X6882 kernel or ChromiumOS image.
+## Repositórios de origem mantidos pelo usuário
 
-For that reason, this repository distinguishes between source sync, package compilation and a **device-bootable image**. The image build is guarded and will stop rather than publish a generic ARM64 image as if it could boot the phone.
+Os três snapshots continuam preservados em `upstream/`:
+- `768ull/maru`
+- `768ull/chromiumos`
+- `768ull/overlay-fydetab_duo-openfyde`
 
-## Build
+Eles são referências de código e organização. O overlay FydeTab Duo é voltado a Rockchip RK3588 e **não** fornece drivers para o MT6789.
 
-ChromiumOS requires a dedicated x86_64 Linux build host, sudo access, `repo`/depot_tools, substantial memory, storage and a reliable network connection. The official developer guide currently documents Ubuntu 20.04 as its supported host environment and notes that ChromiumOS builds require many GB of RAM.
+## Estrutura
 
-See:
-- [Native port status](boards/infinix-x6882/README.md)
-- [Kernel/BSP blocker](boards/infinix-x6882/KERNEL_PORT_STATUS.md)
-- [Linux applications and Terminal](docs/LINUX_AND_TERMINAL.md)
-- [Build instructions](docs/BUILDING_NATIVE_IMAGE.md)
+- `app/`: aplicativo Android nativo.
+- `runtime/`: contratos e documentação dos backends e da sessão convidada.
+- `boards/infinix-x6882/`: dados e limitações específicas do aparelho hospedeiro.
+- `docs/`: arquitetura, segurança, construção e formatos de aplicativos.
+- `scripts/`: validações e preparação de fontes.
+- `.github/workflows/build-android-apk.yml`: compilação de APK manual, quando solicitado.
 
-Run static checks with `bash scripts/validate-port.sh`. Use `bash scripts/build-chromiumos.sh sync` to sync the public ChromiumOS sources and stage this board overlay. Do not flash any image until the device-specific kernel, partition layout, boot chain and recovery have been validated.
+## Preparar e compilar
 
-## Licensing and naming
+Veja [construção do aplicativo Android](docs/BUILDING_ANDROID_APP.md). A compilação manual do APK é separada da preparação de uma imagem Linux/Ash convidada.
 
-This is an independent community port based on public ChromiumOS code and separately licensed upstream sources. It is not an official Google, Chromium, ChromeOS, Infinix or MediaTek product. Preserve every upstream license and copyright notice. Google ChromeOS includes proprietary additions that are not part of the public ChromiumOS source tree; this project targets the open-source ChromiumOS codebase.
+**Não use este projeto para desbloquear bootloader, gravar partições ou substituir o Android.** O objetivo atual é um aplicativo Android hospedeiro, não um porte de firmware.
