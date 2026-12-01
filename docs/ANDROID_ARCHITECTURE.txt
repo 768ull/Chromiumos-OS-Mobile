@@ -1,33 +1,56 @@
-ARQUITETURA DO PRODUTO - PORTE NATIVO
-=====================================
+ARQUITETURA DO PORTE — CHROMIUMOS/ASH REAL HOSPEDADO PELO ANDROID
+===================================================================
 
-Este arquivo substitui a antiga proposta de APK/launcher Android.
+OBJETIVO
+--------
+APK Android hospeda componentes reais ChromiumOS/Ash. Nao e um launcher
+Android que desenha uma imitacao visual, nem firmware para gravar no telefone.
 
-O produto final deve ser ChromiumOS nativo, compilado a partir do manifesto
-publico ChromiumOS. O app Android de demonstracao nao e o sistema operacional
-e nao deve ser usado para representar o porte.
+SISTEMA HOSPEDEIRO
+------------------
+O Infinix HOT 50 X6882 continua iniciando Android 14. Kernel Linux, DTB/DTBO,
+modulos, firmware, HALs e servicos OEM permanecem sob controle do Android.
+O APK usa APIs Android publicas para tela, toque, audio, rede, camera, sensores
+e arquivos. Um userland PRoot/rootless compartilha o kernel Android, mas nao
+ganha root, acesso automatico a drivers, modulos de kernel, KVM ou GPU.
 
-CAMADAS
--------
-1. Boot chain e particoes especificas do Infinix X6882.
-2. Kernel Linux ARM64 adaptado ao MT6789, com DTB/DTBO, modulos e firmware
-   realmente compativeis com a unidade.
-3. Userspace ChromiumOS/Gentoo/Portage.
-4. ChromeOS/Ash shell original: desktop, launcher, shelf, status area,
-   Files, Settings e suporte de toque/tablet.
-5. Crosh e Terminal com a integracao Crostini para apps Linux.
-6. Chromium browser e instalacao de extensoes e PWAs.
+CODIGO ORIGINAL
+---------------
+Chromium/Ash: https://chromium.googlesource.com/chromium/src.git
+ChromiumOS manifest: https://chromium.googlesource.com/chromiumos/manifest.git
+Platform2: https://chromium.googlesource.com/chromiumos/platform2.git
+Terminal/hterm: https://chromium.googlesource.com/apps/libapps.git
+crosvm: https://github.com/crosvm/crosvm
 
-ANDROID
--------
-Android nao e a camada host desta versao. O Android BoardConfig.mk e os
-HALs/vendor blobs do LineageOS servem como referencias para inventariar
-hardware; nao podem ser copiados como se fossem drivers ChromiumOS.
-O kernel e os firmwares da fabricante precisam de integracao real no
-kernel/BSP do ChromiumOS.
+PRIMEIRO ALVO
+-------------
+Compilar Chromium com target_os="chromeos" para ARM64 no modo linux-chromeos.
+Esse modo inclui a UI original Ash, mas deixa varios servicos como stubs e
+mostra a sessao numa unica janela X11. E um primeiro alvo real de shell, nao
+um ChromeOS completo.
+
+INTEGRACAO PENDENTE
+-------------------
+1. Compilar chrome/Ash para ARM64 em host Linux e verificar ELF AArch64.
+2. Empacotar binario, assets e bibliotecas num userland Linux ARM64/glibc.
+3. Criar ponte X11/Xwayland/Wayland/Surface entre Ash e a tela Android.
+4. Encaminhar toque, teclado, mouse, clipboard, orientacao e tablet mode.
+5. Adaptar Settings/status area para Android PowerManager, Connectivity,
+   Bluetooth, notificacoes e demais APIs publicas.
+6. Ligar Files original ao Android Storage Access Framework.
+7. Integrar Terminal/hterm original com um shell Linux ARM64.
+8. Avaliar Crostini/crosvm apenas depois de comprovar virtualizacao no X6882.
 
 LIMITES
 -------
-Um APK nao consegue substituir o bootloader, particoes, kernel, init,
-drivers ou HALs do sistema. A chave Android APK nao assina a imagem de boot
-ChromiumOS. Ver docs/SIGNING_SCOPE.md e boards/infinix-x6882/KERNEL_PORT_STATUS.md.
+PRoot nao e Crostini. Crostini exige crosvm/KVM, Termina, Concierge, Cicerone,
+Tremplin, Garcon, vsock e outros servicos. O suporte de virtualizacao no
+MT6789 ainda nao foi comprovado. O APK nao carrega drivers OEM nem substitui
+o kernel Android.
+
+ESTADO
+------
+Scripts de checkout/build e documentacao adicionados. O checkout completo do
+Chromium, compilacao Ash ARM64, ponte grafica Android e adaptadores de servicos
+ainda nao foram executados. Os APKs de diagnostico antigos nao sao builds do
+ChromiumOS Mobile.
