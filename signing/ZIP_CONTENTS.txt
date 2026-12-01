@@ -1,0 +1,15 @@
+PACOTE ZIP DE DOCUMENTACAO DE ASSINATURA
+==========================================
+
+O workflow Android cria o arquivo chromiumos-mobile-signing-text.zip.
+
+Conteudo:
+- KEY_GENERATION.txt
+- SIGNATURE_SCHEMES.txt
+- VERIFY_SIGNATURES.txt
+- ZIP_CONTENTS.txt
+
+Todos os arquivos deste pacote sao texto simples UTF-8.
+O ZIP nao contem a chave privada, o arquivo JKS, senhas, certificados privados,
+APKs ou arquivos binarios. A chave real deve ficar protegida em GitHub Actions
+Secrets ou em um gerenciador de segredos.
