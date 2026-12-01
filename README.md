@@ -25,11 +25,11 @@ The three user-maintained source copies are retained under `upstream/`:
 - `768ull/chromiumos` — ChromiumOS package, kernel and board overlay references.
 - `768ull/overlay-fydetab_duo-openfyde` — ARM64 tablet/touch/BSP reference. Its Rockchip-specific kernel and drivers are **not** copied to the MediaTek phone.
 
-Device-specific Android/LineageOS reference sources for X6882 are recorded in `boards/infinix-x6882/DEVICE_SOURCES.md`. They are a hardware reference, not a drop-in ChromiumOS BSP.
+Device-specific Android/LineageOS references and the GKI kernel build lead are recorded in `boards/infinix-x6882/DEVICE_SOURCES.md`. They are hardware references, not a drop-in ChromiumOS BSP.
 
 ## Important port status
 
-The public X6882 kernel repository currently exposes a prebuilt `Image.gz`, DTB/DTBO and prebuilt modules/headers, but the inspected tree does not contain the complete Linux kernel source or a device defconfig. A working ChromiumOS kernel/BSP cannot be honestly claimed until those sources and the required adaptations are available.
+The public X6882 kernel fork contains a prebuilt `Image.gz`, DTB/DTBO, modules and headers, but no complete device kernel source or X6882 defconfig. A separate community project provides a build recipe for a generic Android Common GKI 5.10.272 kernel and reports testing on other MT6789 phones, but its device KMI/config checks are for an Itel RS4, not this Infinix. It is a lead to evaluate, not a verified X6882 kernel or ChromiumOS image.
 
 For that reason, this repository distinguishes between source sync, package compilation and a **device-bootable image**. The image build is guarded and will stop rather than publish a generic ARM64 image as if it could boot the phone.
 
@@ -43,7 +43,7 @@ See:
 - [Linux applications and Terminal](docs/LINUX_AND_TERMINAL.md)
 - [Build instructions](docs/BUILDING_NATIVE_IMAGE.md)
 
-Run static checks with `scripts/validate-port.sh`. Use `scripts/build-chromiumos.sh sync` to sync the public ChromiumOS sources and stage this board overlay. Do not flash any image until the device-specific kernel, partition layout, boot chain and recovery procedure have been validated.
+Run static checks with `bash scripts/validate-port.sh`. Use `bash scripts/build-chromiumos.sh sync` to sync the public ChromiumOS sources and stage this board overlay. Do not flash any image until the device-specific kernel, partition layout, boot chain and recovery have been validated.
 
 ## Licensing and naming
 
