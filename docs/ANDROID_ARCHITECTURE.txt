@@ -1,39 +1,76 @@
-CHROMIUMOS MOBILE - ARQUITETURA ANDROID
-========================================
+CHROMIUMOS MOBILE - ARQUITETURA ANDROID E HARDWARE
+====================================================
 
-CAMADA 1 - APLICATIVO
----------------------
-O ChromiumOS Mobile e um aplicativo Java/Android nativo. Interface, botoes,
-grade de aplicativos, pesquisa e navegacao sao Views Android; nao existe
-WebView obrigatoria nem um navegador embutido como base da interface.
+OBJETIVO
+--------
+Criar uma experiencia inspirada no ChromiumOS/ChromeOS, mas adaptada como
+aplicativo Android nativo e utilizavel inteiramente por toque. O Android
+instalado no telefone continua sendo a base que inicia e controla o hardware.
 
-CAMADA 2 - SERVICOS ANDROID
----------------------------
-O Android continua controlando o telefone. O aplicativo solicita acoes por
-APIs publicas, intents e telas oficiais do sistema. O sistema operacional
-decide quais operacoes e permissoes estao disponiveis.
+CAMADA 1 - INTERFACE
+--------------------
+- Launcher/desktop nativo feito com Views Android.
+- Modo tablet automatico em telas com largura adequada.
+- Alvos de toque maiores, grade com mais colunas e layout responsivo.
+- Pesquisa, atalhos, lista de aplicativos e terminal local.
+- Sem exigir mouse ou teclado fisico.
 
-CAMADA 3 - HARDWARE
+CAMADA 2 - APLICATIVOS E SERVICOS ANDROID
+-----------------------------------------
+O aplicativo usa APIs publicas, intents e telas oficiais do Android.
+Wi-Fi, Bluetooth, audio, brilho, armazenamento, camera, sensores, arquivos,
+notificacoes e apps devem ser integrados por APIs Android conforme permissoes,
+versao do Android e capacidades do fabricante.
+
+CAMADA 3 - KERNEL LINUX DO TELEFONE
+----------------------------------
+O Android ja executa sobre um kernel Linux compilado/configurado para o modelo
+do aparelho. O ChromiumOS Mobile nao cria outro kernel dentro do APK: processos
+do app usam o mesmo kernel do Android, sob o UID e as regras de seguranca do app.
+
+O terminal inicial executa /system/bin/sh, o shell disponivel no Android, e
+utilitarios fornecidos pelo sistema (frequentemente Toybox). Assim, comandos
+como uname -a, cat /proc/version e getprop podem mostrar informacoes do kernel
+e do Android que estao realmente em execucao. O terminal NAO e root e nao tem
+acesso irrestrito aos recursos do sistema.
+
+CAMADA 4 - DRIVERS DO FABRICANTE
+-------------------------------
+Os drivers do touchscreen, GPU, camera, audio, modem, Wi-Fi, Bluetooth, sensores,
+bateria, USB e outros componentes permanecem os drivers e firmwares especificos
+do fabricante que ja acompanham o firmware Android do telefone. A integracao
+correta e por meio das HALs, servicos e APIs Android disponibilizados pelo OEM.
+
+O app pode usar uma funcao de hardware quando:
+1. O fabricante forneceu um driver/HAL funcional no firmware Android.
+2. O Android expoe essa funcao por uma API publica ou intent permitido.
+3. O app recebeu a permissao necessaria, quando aplicavel.
+
+Nao e seguro nem tecnicamente valido copiar drivers .ko de um Chromebook/board
+para um telefone diferente. Drivers de kernel dependem do SoC, kernel, ABI,
+device tree, firmware e configuracao da placa. Um APK comum tambem nao pode
+substituir HALs nem carregar modulos privilegiados.
+
+CAMADA 5 - TERMINAL LINUX COMPLETO (EVOLUCAO)
+--------------------------------------------
+A primeira versao do terminal usa o shell Android sobre o kernel Linux do
+telefone. Uma futura opcao de ambiente Debian/Alpine pode usar userland ARM64
+em modo nao privilegiado, por exemplo com PRoot, mantendo o kernel Android.
+Isso nao equivale a iniciar uma distribuicao com kernel proprio e nao garante
+acesso a drivers ou interfaces de kernel bloqueadas pelo Android.
+
+LIMITES E SEGURANCA
 -------------------
-CPU, GPU, memoria, touchscreen, camera, audio, sensores, Wi-Fi, Bluetooth,
-bateria e armazenamento continuam sendo controlados pelo kernel, HAL e drivers
-fornecidos para o modelo do telefone. O APK nao carrega drivers de ChromiumOS.
+- Sem root e sem comandos privilegiados.
+- Sem acesso direto arbitrario a /dev, /sys ou a particoes protegidas.
+- Sem carregar modulos .ko ou trocar o kernel em runtime.
+- Sem substituir init, HAL, firmware ou servicos de sistema.
+- Sem pedir permissoes desnecessarias.
+- Preferir Storage Access Framework para arquivos do usuario.
+- Manter a interface operavel por toque em telas pequenas e grandes.
 
-CAMADA 4 - FUTURAS FUNCOES
--------------------------
-- Gestos de toque e acessibilidade.
-- Painel de notificacoes proprio, sem tentar substituir o painel protegido do OS.
-- Camera e sensores via APIs oficiais e permissao durante a execucao.
-- Arquivos via seletor oficial de documentos.
-- Teclas, orientacao e janelas adaptaveis ao telefone.
-- Tema claro/escuro acompanhando a preferencia do Android.
-
-REGRAS DE IMPLEMENTACAO
------------------------
-1. Nao solicitar permissoes que nao sejam necessarias.
-2. Nao pedir QUERY_ALL_PACKAGES; consultar apenas atividades de launcher.
-3. Nao usar root, comandos shell privilegiados ou acesso direto a /dev.
-4. Nao instalar kernel modules.
-5. Nao embutir imagens de sistema ChromiumOS no APK.
-6. Respeitar os limites de cada API conforme a versao do Android.
-7. Manter a interface utilizavel por toque, sem exigir mouse ou teclado.
+ROM / SISTEMA OPERACIONAL REAL
+------------------------------
+Transformar um telefone em uma ROM diferente exige um projeto especifico para
+o modelo exato: bootloader, kernel, device tree, vendor blobs, HALs, firmware,
+particoes e processo de instalacao/recuperacao. Isso e separado do APK launcher.
