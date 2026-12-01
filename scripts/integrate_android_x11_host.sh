@@ -223,6 +223,7 @@ ash_session = r'''    /** Start the original ChromiumOS Ash shell inside the nat
 
 '''
 source = source[:start] + ash_session + source[end:]
+source = source.replace('Log.i(TAG, "Started original ChromeOS Ash process pid=${process.pid()}")', 'Log.i(TAG, "Started original ChromeOS Ash process")')
 path.write_text(source)
 PY
 echo "Imported Termux:X11 and Ash-specific Linux runtime from commit $DONOR_PIN"
