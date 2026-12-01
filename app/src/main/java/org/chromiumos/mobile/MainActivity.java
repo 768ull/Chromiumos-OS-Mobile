@@ -1,7 +1,12 @@
 package org.chromiumos.mobile;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -9,15 +14,25 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
-import kotlin.Unit;
+import androidx.core.content.ContextCompat;
 
 import org.chromiumos.mobile.graphics.AshX11SurfaceView;
-import org.chromiumos.mobile.runtime.AshSessionController;
+import org.chromiumos.mobile.runtime.AshSessionService;
 
 public class MainActivity extends Activity {
-    private AshSessionController ashController;
     private TextView status;
     private boolean x11Ready = false;
+    private boolean receiverRegistered = false;
+
+    private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (status != null && AshSessionService.ACTION_STATUS.equals(intent.getAction())) {
+                String message = intent.getStringExtra(AshSessionService.EXTRA_STATUS);
+                if (message != null) status.setText(message);
+            }
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -27,18 +42,16 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         enterImmersiveMode();
 
-        ashController = new AshSessionController(getApplicationContext());
-
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
 
         AshX11SurfaceView display = new AshX11SurfaceView(
                 this,
-                () -> Unit.INSTANCE,
+                () -> kotlin.Unit.INSTANCE,
                 () -> {
                     x11Ready = true;
-                    startAsh();
-                    return Unit.INSTANCE;
+                    startAshService();
+                    return kotlin.Unit.INSTANCE;
                 }
         );
         root.addView(display, new FrameLayout.LayoutParams(
@@ -54,7 +67,7 @@ public class MainActivity extends Activity {
         status.setBackgroundColor(0x99000000);
         status.setGravity(Gravity.CENTER_VERTICAL);
         status.setOnClickListener(v -> {
-            if (x11Ready) startAsh();
+            if (x11Ready) startAshService();
         });
         FrameLayout.LayoutParams statusParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -66,15 +79,37 @@ public class MainActivity extends Activity {
         setContentView(root);
     }
 
-    private void startAsh() {
-        if (ashController == null) return;
-        status.setText("Preparando ChromiumOS Ash ARM64…");
-        ashController.start(message -> {
-            runOnUiThread(() -> {
-                if (status != null) status.setText(message);
-            });
-            return Unit.INSTANCE;
-        });
+    private void startAshService() {
+        status.setText("Iniciando sessão ChromiumOS Ash…");
+        Intent intent = new Intent(this, AshSessionService.class)
+                .setAction(AshSessionService.ACTION_START);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent);
+        } else {
+            startService(intent);
+        }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        IntentFilter filter = new IntentFilter(AshSessionService.ACTION_STATUS);
+        ContextCompat.registerReceiver(
+                this,
+                statusReceiver,
+                filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED
+        );
+        receiverRegistered = true;
+    }
+
+    @Override
+    protected void onStop() {
+        if (receiverRegistered) {
+            unregisterReceiver(statusReceiver);
+            receiverRegistered = false;
+        }
+        super.onStop();
     }
 
     private void enterImmersiveMode() {
@@ -90,14 +125,5 @@ public class MainActivity extends Activity {
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
-    }
-
-    @Override
-    protected void onDestroy() {
-        if (ashController != null) {
-            ashController.close();
-            ashController = null;
-        }
-        super.onDestroy();
     }
 }
