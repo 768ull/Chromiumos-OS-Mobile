@@ -10,6 +10,7 @@ required=(
   docs/DEVICE_INFO_COLLECTION.md
   docs/SIGNING_SCOPE.md
   docs/IMPLEMENTATION_STATUS.md
+  docs/BACKEND_SELECTION.md
   app/build.gradle.kts
   app/src/main/AndroidManifest.xml
   app/src/main/java/org/chromiumos/mobile/MainActivity.java
