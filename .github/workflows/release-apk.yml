@@ -65,6 +65,24 @@ jobs:
       - name: Build signed release APK
         run: gradle --no-daemon :app:assembleRelease
 
+      - name: Apply V1, V2, V3 and V4 signatures explicitly
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$APKSIGNER" sign \
+            --ks "$RUNNER_TEMP/chromiumos-mobile-release.jks" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --key-pass env:ANDROID_KEY_PASSWORD \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --v4-signing-enabled true \
+            "$APK"
+          test -s "$APK.idsig"
+
       - name: Verify V1, V2 and V3
         shell: bash
         run: |
@@ -84,6 +102,7 @@ jobs:
           IDSIG="$APK.idsig"
           test -s "$IDSIG"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs --v4-signature-file "$IDSIG" "$APK" | tee v4-verification.txt
+          grep -Eiq "Verified using v4 scheme.*true" v4-verification.txt
 
       - name: Create TXT-only signing ZIP
         run: |
