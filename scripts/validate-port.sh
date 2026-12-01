@@ -25,6 +25,7 @@ required=(
   app/src/main/res/values/styles.xml
   app/src/main/kotlin/org/chromiumos/mobile/graphics/AshX11SurfaceView.kt
   app/src/main/kotlin/org/chromiumos/mobile/runtime/AshSessionController.kt
+  app/src/main/kotlin/org/chromiumos/mobile/runtime/AshSessionService.kt
   settings.gradle.kts
   build.gradle.kts
   gradle.properties
@@ -56,7 +57,9 @@ grep -q 'org.jetbrains.kotlin.android' "$ROOT/app/build.gradle.kts"
 grep -q 'org.chromiumos.mobile.ash' "$ROOT/app/build.gradle.kts"
 grep -q 'X11ServerService' "$ROOT/app/src/main/AndroidManifest.xml"
 grep -q 'AshX11SurfaceView' "$ROOT/app/src/main/java/org/chromiumos/mobile/MainActivity.java"
-grep -q 'AshSessionController' "$ROOT/app/src/main/java/org/chromiumos/mobile/MainActivity.java"
+grep -q 'AshSessionService' "$ROOT/app/src/main/java/org/chromiumos/mobile/MainActivity.java"
+grep -q 'AshSessionService' "$ROOT/app/src/main/AndroidManifest.xml"
+grep -q 'android.permission.INTERNET' "$ROOT/app/src/main/AndroidManifest.xml"
 grep -q 'installAshRuntimeFromAsset' "$ROOT/app/src/main/kotlin/org/chromiumos/mobile/runtime/AshSessionController.kt"
 grep -q 'workflow_run' "$ROOT/.github/workflows/build-android-chromeos-apk.yml"
 grep -q 'ozone_platform_x11 = true' "$ROOT/scripts/build_chromium_ash_arm64.sh"
