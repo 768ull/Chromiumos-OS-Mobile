@@ -1,0 +1,39 @@
+CHROMIUMOS MOBILE - ARQUITETURA ANDROID
+========================================
+
+CAMADA 1 - APLICATIVO
+---------------------
+O ChromiumOS Mobile e um aplicativo Java/Android nativo. Interface, botoes,
+grade de aplicativos, pesquisa e navegacao sao Views Android; nao existe
+WebView obrigatoria nem um navegador embutido como base da interface.
+
+CAMADA 2 - SERVICOS ANDROID
+---------------------------
+O Android continua controlando o telefone. O aplicativo solicita acoes por
+APIs publicas, intents e telas oficiais do sistema. O sistema operacional
+decide quais operacoes e permissoes estao disponiveis.
+
+CAMADA 3 - HARDWARE
+-------------------
+CPU, GPU, memoria, touchscreen, camera, audio, sensores, Wi-Fi, Bluetooth,
+bateria e armazenamento continuam sendo controlados pelo kernel, HAL e drivers
+fornecidos para o modelo do telefone. O APK nao carrega drivers de ChromiumOS.
+
+CAMADA 4 - FUTURAS FUNCOES
+-------------------------
+- Gestos de toque e acessibilidade.
+- Painel de notificacoes proprio, sem tentar substituir o painel protegido do OS.
+- Camera e sensores via APIs oficiais e permissao durante a execucao.
+- Arquivos via seletor oficial de documentos.
+- Teclas, orientacao e janelas adaptaveis ao telefone.
+- Tema claro/escuro acompanhando a preferencia do Android.
+
+REGRAS DE IMPLEMENTACAO
+-----------------------
+1. Nao solicitar permissoes que nao sejam necessarias.
+2. Nao pedir QUERY_ALL_PACKAGES; consultar apenas atividades de launcher.
+3. Nao usar root, comandos shell privilegiados ou acesso direto a /dev.
+4. Nao instalar kernel modules.
+5. Nao embutir imagens de sistema ChromiumOS no APK.
+6. Respeitar os limites de cada API conforme a versao do Android.
+7. Manter a interface utilizavel por toque, sem exigir mouse ou teclado.
