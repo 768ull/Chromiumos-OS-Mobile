@@ -1,6 +1,13 @@
 name: Build ChromiumOS Ash ARM64 Runtime
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-ash-arm64.yml'
+      - 'scripts/fetch_chromium_ash.sh'
+      - 'scripts/build_chromium_ash_arm64.sh'
+      - 'scripts/package_ash_runtime.sh'
   workflow_dispatch:
 
 permissions:
