@@ -20,4 +20,4 @@ Este diretório define a arquitetura do ambiente que o APK controlará. Nenhuma 
 
 ## Próxima implementação
 
-Selecionar e validar o backend no X6882, medir o acesso efetivo a `/dev/kvm` ou `/dev/gzvm`, testar uma VM Linux ARM64 mínima, e somente depois integrar o transporte gráfico e o build Ash.
+Começar por um protótipo Linux ARM64 rootless/PRoot que compartilhe o kernel Android, validando ptrace, syscalls, rede e armazenamento. Em paralelo, medir se `/dev/kvm` ou `/dev/gzvm` está realmente acessível; VM acelerada é opcional e não presumida. Depois integrar transporte gráfico nativo e testar o build Ash. A escolha e os critérios estão em `docs/BACKEND_SELECTION.md`.
