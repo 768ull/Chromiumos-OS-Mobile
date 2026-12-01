@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-REPO_ROOT="$(cd "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd)"
-SOURCE_ROOT="\${CHROMIUM_SOURCE_ROOT:-$REPO_ROOT/.cache/chromium}"
-DEPOT_TOOLS_DIR="\${DEPOT_TOOLS_DIR:-$REPO_ROOT/.cache/depot_tools}"
+REPO_ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
+SOURCE_ROOT="$REPO_ROOT/.cache/chromium"
+DEPOT_TOOLS_DIR="$REPO_ROOT/.cache/depot_tools"
 SRC_DIR="$SOURCE_ROOT/src"
-OUT_DIR="\${CHROMIUM_OUT_DIR:-$SRC_DIR/out/chromeos-mobile-arm64}"
+OUT_DIR="$SRC_DIR/out/chromeos-mobile-arm64"
 
 if [[ ! -d "$SRC_DIR/.git" ]]; then
   echo "Chromium source ausente. Execute: bash scripts/fetch_chromium_ash.sh" >&2
@@ -23,7 +23,7 @@ if [[ ! -f "$SRC_DIR/build/linux/sysroot_scripts/install-sysroot.py" ]]; then
   exit 2
 fi
 
-# ChromeOS/Linux ARM64 needs the Debian ARM64 target sysroot when cross-building on x86_64.
+# Chromium cross-build on x86_64 requires the ARM64 Debian target sysroot.
 python3 "$SRC_DIR/build/linux/sysroot_scripts/install-sysroot.py" --arch=arm64
 
 mkdir -p "$OUT_DIR"
