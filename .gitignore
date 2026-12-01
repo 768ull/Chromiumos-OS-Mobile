@@ -1,0 +1,20 @@
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+
+# Generated Android packages
+*.apk
+*.aab
+*.idsig
+
+# Signing secrets: NEVER commit these files
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# Local IDE files
+.idea/
+*.iml
+.DS_Store
