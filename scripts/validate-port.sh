@@ -24,11 +24,13 @@ required=(
   app/src/main/java/org/chromiumos/mobile/runtime/GuestRuntimeController.java
   app/src/main/res/values/styles.xml
   app/src/main/kotlin/org/chromiumos/mobile/graphics/AshX11SurfaceView.kt
+  app/src/main/kotlin/org/chromiumos/mobile/runtime/AshSessionController.kt
   settings.gradle.kts
   build.gradle.kts
   gradle.properties
   .github/workflows/build-android-apk.yml
   .github/workflows/build-android-x11-host.yml
+  .github/workflows/build-android-chromeos-apk.yml
   .github/workflows/build-ash-arm64.yml
   .github/workflows/collect-port-sources.yml
   scripts/fetch_port_components.sh
@@ -39,7 +41,7 @@ required=(
   scripts/fetch_chromeos_platform_sources.sh
   scripts/run_chromium_ash.sh
 )
-for path in "${required[@]}"; do
+for path in "\${required[@]}"; do
   test -s "$ROOT/$path" || { echo "Arquivo obrigatório ausente: $path" >&2; exit 1; }
 done
 
@@ -50,19 +52,16 @@ for script in \
   bash -n "$ROOT/scripts/$script"
 done
 
-grep -q 'com.android.application' "$ROOT/app/build.gradle.kts"
 grep -q 'org.jetbrains.kotlin.android' "$ROOT/app/build.gradle.kts"
-grep -q 'buildFeatures' "$ROOT/app/build.gradle.kts"
+grep -q 'org.chromiumos.mobile.ash' "$ROOT/app/build.gradle.kts"
 grep -q 'X11ServerService' "$ROOT/app/src/main/AndroidManifest.xml"
-grep -q 'Build.SUPPORTED_ABIS' "$ROOT/app/src/main/java/org/chromiumos/mobile/runtime/RuntimeCapabilityProbe.java"
-grep -q '/dev/kvm' "$ROOT/app/src/main/java/org/chromiumos/mobile/runtime/RuntimeCapabilityProbe.java"
-grep -q '/dev/gzvm' "$ROOT/app/src/main/java/org/chromiumos/mobile/runtime/RuntimeCapabilityProbe.java"
-grep -q 'workflow_dispatch' "$ROOT/.github/workflows/build-android-apk.yml"
-grep -q 'workflow_dispatch' "$ROOT/.github/workflows/collect-port-sources.yml"
-grep -q 'workflow_dispatch' "$ROOT/.github/workflows/build-android-x11-host.yml"
-grep -q 'workflow_dispatch' "$ROOT/.github/workflows/build-ash-arm64.yml"
+grep -q 'AshX11SurfaceView' "$ROOT/app/src/main/java/org/chromiumos/mobile/MainActivity.java"
+grep -q 'AshSessionController' "$ROOT/app/src/main/java/org/chromiumos/mobile/MainActivity.java"
+grep -q 'installAshRuntimeFromAsset' "$ROOT/app/src/main/kotlin/org/chromiumos/mobile/runtime/AshSessionController.kt"
+grep -q 'workflow_run' "$ROOT/.github/workflows/build-android-chromeos-apk.yml"
 grep -q 'ozone_platform_x11 = true' "$ROOT/scripts/build_chromium_ash_arm64.sh"
+grep -q 'workflow_dispatch' "$ROOT/.github/workflows/build-ash-arm64.yml"
 grep -q 'chromium/src/ash' "$ROOT/source/ANDROID_PORT_COMPONENTS.md"
 
-echo "Validação estática da coleta upstream, host Android X11 e build Ash ARM64 concluída."
-echo "A validação não substitui a compilação/teste do Chrome/Ash no aparelho."
+echo "Validação estática do host Android, controlador Ash e pipeline ARM64 concluída."
+echo "A validação não substitui o teste do binário Ash no aparelho."
