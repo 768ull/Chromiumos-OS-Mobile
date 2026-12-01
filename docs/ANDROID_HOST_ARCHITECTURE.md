@@ -23,6 +23,8 @@ O guest não recebe automaticamente os módulos do Android, o HAL da Infinix ou 
 
 ## Backends e limitações
 
+A análise inicial do X6882 está registrada em [Seleção do backend](BACKEND_SELECTION.md). O plano começa por Linux ARM64 rootless, compartilhando o kernel Android, e só considera VM acelerada se o aparelho realmente disponibilizar KVM/GenieZone ao aplicativo. Um projeto de VM de terceiros não é automaticamente compatível com o MT6789.
+
 ### Android Virtualization Framework (AVF)
 
 O AVF existe em algumas versões/dispositivos Android 14+, mas suas APIs Java de gerenciamento de VM são APIs de sistema e requerem `android.permission.MANAGE_VIRTUAL_MACHINE`. A documentação AOSP informa que essa permissão é restrita: no Android 14, disponível a apps privilegiados; no Android 15, a apps pré-instalados, com concessão via ADB mencionada apenas para desenvolvimento. Portanto, um APK comum não pode assumir que poderá usar AVF. Consulte a [documentação AOSP do AVF](https://android.googlesource.com/platform/packages/modules/Virtualization/+/HEAD/libs/framework-virtualization/README.md).
