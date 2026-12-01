@@ -35,6 +35,10 @@ is_chromeos_device = false
 use_sysroot = true
 ozone_auto_platforms = false
 ozone_platform_x11 = true
+# ChromeOS Ash preflight references Wayland integration tests whose GN target
+# is declared only when ozone_platform_drm is enabled. X11 remains the runtime
+# display selected by --ozone-platform=x11; DRM is enabled for target resolution.
+ozone_platform_drm = true
 is_debug = false
 is_component_build = false
 is_official_build = false
