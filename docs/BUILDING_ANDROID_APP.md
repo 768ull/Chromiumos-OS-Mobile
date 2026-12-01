@@ -1,39 +1,27 @@
-# Construir o aplicativo Android
+# Construir e baixar o aplicativo Android
 
-## Requisitos
+## Compilação e publicação automática
 
-- JDK 17
-- Android SDK com API 35
-- Gradle 8.9
-- Linux, macOS ou Windows com ambiente Android configurado
+O workflow `.github/workflows/build-android-apk.yml` é acionado quando os arquivos do aplicativo/Gradle ou o próprio workflow mudam na branch `main`. Também pode ser iniciado manualmente em **Actions → Build and Publish Android Release APK → Run workflow**.
 
-O projeto usa uma Activity Android nativa em Java, sem dependências de interface de terceiros nesta primeira etapa.
+No acionamento manual, é possível informar uma tag como `v0.1.0`. Se deixar o campo vazio, o workflow cria uma tag baseada no número da execução (`v0.1.N`).
 
-## Compilar localmente
+## Onde baixar o APK
 
-Na raiz do repositório:
+Depois que todas as etapas terminarem com sucesso:
+1. Abra a página principal do repositório.
+2. Entre em **Releases** (Versões).
+3. Abra a versão mais recente.
+4. Baixe `ChromiumOS-Mobile-VERSÃO.apk`.
 
-```bash
-gradle --version
-gradle --no-daemon assembleDebug
-```
+A Release também publica o arquivo complementar `.apk.idsig` de assinatura V4 e o checksum SHA-256. Para instalação por toque, use o arquivo `.apk`; o `.idsig` não substitui o APK.
 
-O APK de depuração será gerado em:
+## Assinatura
 
-```
-app/build/outputs/apk/debug/app-debug.apk
-```
+A compilação pública usa a chave de release guardada nos quatro GitHub Secrets descritos em [Signing scope](SIGNING_SCOPE.md). Se algum estiver ausente, se o Base64 estiver inválido ou se a senha/alias não corresponder ao JKS, o workflow falha **antes de publicar**.
 
-O pacote inicial é apenas o aplicativo hospedeiro e seu diagnóstico. Ele **não** inclui uma distribuição Linux, uma VM, Chromium/Ash ou drivers adicionais. O botão de iniciar ambiente permanece desabilitado até que o backend e a imagem convidada estejam implementados.
+O APK usa o mesmo `applicationId` em release (`org.chromiumos.mobile`) e aumenta o `versionCode` por execução. A chave de release deve permanecer a mesma para permitir instalar atualizações sem remover a versão anterior.
 
-## GitHub Actions
+## O que esta versão contém
 
-O workflow `.github/workflows/build-android-apk.yml` é executado manualmente por `workflow_dispatch`. Ele compila o APK de depuração e publica o arquivo como artifact. Não confundir esse APK de diagnóstico com a futura versão que executará um ambiente convidado.
-
-## Assinatura e atualizações
-
-O APK de depuração usa uma assinatura de depuração. Não é uma chave de lançamento permanente. Para atualizar uma instalação de release sem desinstalar, a mesma keystore de release precisa estar disponível e ser usada em todas as versões, com o mesmo `applicationId`. Consulte [Signing scope](SIGNING_SCOPE.md).
-
-## Construir o ambiente convidado
-
-A compilação do APK é independente da construção do guest. A UI ChromiumOS em Linux usa a modalidade `linux-chromeos` documentada pelo projeto Chromium; ela requer um checkout de Chromium, toolchain Linux e uma sessão gráfica compatível. Essa etapa ainda não está integrada ao APK e não é executada pelo workflow de APK.
+O APK atual é a base do aplicativo hospedeiro e do diagnóstico do Android. A distribuição Linux/Ash e o backend gráfico ainda não estão integrados. A publicação de um APK não significa que o desktop ChromiumOS já esteja funcional dentro dele.
