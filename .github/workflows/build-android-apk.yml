@@ -1,4 +1,4 @@
-name: Build Android Host APK
+name: Build and Publish Android Release APK
 
 on:
   push:
@@ -10,14 +10,28 @@ on:
       - '*.gradle.kts'
       - 'gradle.properties'
       - 'settings.gradle.kts'
+    tags:
+      - 'v*'
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Versão da Release (ex.: v0.1.0). Deixe vazio para gerar automaticamente.'
+        required: false
+        type: string
+        default: ''
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  build-debug-apk:
+  build-and-publish-release:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,7 +47,7 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android 15 SDK platform
+      - name: Install Android SDK platform and build tools
         run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle 8.9
@@ -41,13 +55,100 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build debug APK
-        run: gradle --no-daemon --stacktrace assembleDebug
+      - name: Determine release version
+        id: version
+        shell: bash
+        env:
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            TAG="$GITHUB_REF_NAME"
+          elif [[ -n "$INPUT_RELEASE_TAG" ]]; then
+            TAG="$INPUT_RELEASE_TAG"
+          else
+            TAG="v0.1.$GITHUB_RUN_NUMBER"
+          fi
 
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
+          [[ "$TAG" == v* ]] || TAG="v$TAG"
+          VERSION="${TAG#v}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]]; then
+            echo "Tag de versão inválida: $TAG (use vMAJOR.MINOR.PATCH)." >&2
+            exit 1
+          fi
+
+          echo "tag_name=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Versão selecionada: $TAG"
+
+      - name: Check release signing secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=()
+          [[ -n "$ANDROID_KEYSTORE_BASE64" ]] || missing+=("ANDROID_KEYSTORE_BASE64")
+          [[ -n "$ANDROID_KEYSTORE_PASSWORD" ]] || missing+=("ANDROID_KEYSTORE_PASSWORD")
+          [[ -n "$ANDROID_KEY_ALIAS" ]] || missing+=("ANDROID_KEY_ALIAS")
+          [[ -n "$ANDROID_KEY_PASSWORD" ]] || missing+=("ANDROID_KEY_PASSWORD")
+          if (( ${#missing[@]} > 0 )); then
+            printf 'GitHub Secrets ausentes: %s\n' "${missing[*]}" >&2
+            exit 1
+          fi
+
+      - name: Decode and validate release keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE_DIR="$RUNNER_TEMP/android-release-signing"
+          mkdir -p "$KEYSTORE_DIR"
+          KEYSTORE_PATH="$KEYSTORE_DIR/release-keystore.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          keytool -list \
+            -keystore "$KEYSTORE_PATH" \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+            -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "Keystore válida e alias localizado."
+
+      - name: Build signed release APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+        run: |
+          gradle --no-daemon --stacktrace \
+            -PVERSION_CODE="$VERSION_CODE" \
+            -PVERSION_NAME="$VERSION_NAME" \
+            assembleRelease
+
+      - name: Verify signatures and prepare release files
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          IDSIG="${APK}.idsig"
+          test -s "$APK" || { echo "APK de release não foi gerado." >&2; exit 1; }
+          test -s "$IDSIG" || { echo "Arquivo de assinatura V4 (.idsig) não foi gerado." >&2; exit 1; }
+
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+
+          mkdir -p dist
+          VERSION="${{ steps.version.outputs.version_name }}"
+          cp "$APK" "dist/ChromiumOS-Mobile-$VERSION.apk"
+          cp "$IDSIG" "dist/ChromiumOS-Mobile-$VERSION.apk.idsig"
+          (cd dist && sha256sum "ChromiumOS-Mobile-$VERSION.apk" > "ChromiumOS-Mobile-$VERSION.apk.sha256")
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: chromiumos-mobile-host-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
+          tag_name: ${{ steps.version.outputs.tag_name }}
+          target_commitish: ${{ github.sha }}
+          name: ChromiumOS Mobile ${{ steps.version.outputs.tag_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          files: |
+            dist/*.apk
+            dist/*.idsig
+            dist/*.sha256
