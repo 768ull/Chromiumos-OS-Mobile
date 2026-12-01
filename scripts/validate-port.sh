@@ -7,6 +7,7 @@ required=(
   docs/ANDROID_HOST_ARCHITECTURE.md
   docs/BUILDING_ANDROID_APP.md
   docs/BUILD_APK.md
+  docs/ANDROID_X11_HOST.md
   docs/LINUX_AND_TERMINAL.md
   docs/DEVICE_INFO_COLLECTION.md
   docs/SIGNING_SCOPE.md
@@ -22,12 +23,15 @@ required=(
   app/src/main/java/org/chromiumos/mobile/runtime/RuntimeCapabilityProbe.java
   app/src/main/java/org/chromiumos/mobile/runtime/GuestRuntimeController.java
   app/src/main/res/values/styles.xml
+  app/src/main/kotlin/org/chromiumos/mobile/graphics/AshX11SurfaceView.kt
   settings.gradle.kts
   build.gradle.kts
   gradle.properties
   .github/workflows/build-android-apk.yml
+  .github/workflows/build-android-x11-host.yml
   .github/workflows/collect-port-sources.yml
   scripts/fetch_port_components.sh
+  scripts/integrate_android_x11_host.sh
   scripts/fetch_chromium_ash.sh
   scripts/build_chromium_ash_arm64.sh
   scripts/fetch_chromeos_platform_sources.sh
@@ -38,19 +42,24 @@ for path in "${required[@]}"; do
 done
 
 bash -n "$ROOT/scripts/fetch_port_components.sh"
+bash -n "$ROOT/scripts/integrate_android_x11_host.sh"
 bash -n "$ROOT/scripts/fetch_chromium_ash.sh"
 bash -n "$ROOT/scripts/build_chromium_ash_arm64.sh"
 bash -n "$ROOT/scripts/fetch_chromeos_platform_sources.sh"
 bash -n "$ROOT/scripts/run_chromium_ash.sh"
 
 grep -q 'com.android.application' "$ROOT/app/build.gradle.kts"
+grep -q 'org.jetbrains.kotlin.android' "$ROOT/app/build.gradle.kts"
+grep -q 'buildFeatures' "$ROOT/app/build.gradle.kts"
+grep -q 'X11ServerService' "$ROOT/app/src/main/AndroidManifest.xml"
 grep -q 'Build.SUPPORTED_ABIS' "$ROOT/app/src/main/java/org/chromiumos/mobile/runtime/RuntimeCapabilityProbe.java"
 grep -q '/dev/kvm' "$ROOT/app/src/main/java/org/chromiumos/mobile/runtime/RuntimeCapabilityProbe.java"
 grep -q '/dev/gzvm' "$ROOT/app/src/main/java/org/chromiumos/mobile/runtime/RuntimeCapabilityProbe.java"
 grep -q 'workflow_dispatch' "$ROOT/.github/workflows/build-android-apk.yml"
 grep -q 'workflow_dispatch' "$ROOT/.github/workflows/collect-port-sources.yml"
+grep -q 'workflow_dispatch' "$ROOT/.github/workflows/build-android-x11-host.yml"
 grep -q 'linux-chromeos' "$ROOT/docs/ANDROID_HOST_ARCHITECTURE.md"
 grep -q 'chromium/src/ash' "$ROOT/source/ANDROID_PORT_COMPONENTS.md"
 
-echo "Validação estática das fontes ChromiumOS e do coletor de componentes concluída."
-echo "Este workflow não compila nem publica APK."
+echo "Validação estática das fontes ChromiumOS e da integração Android X11 concluída."
+echo "O APK final ainda depende do binário Ash ARM64 e dos backends ChromeOS."
