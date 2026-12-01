@@ -97,7 +97,7 @@ ash_session = r'''    /** Start the original ChromiumOS Ash shell inside the nat
 
         val chrome = File(binDir, "chrome")
         if (!chrome.canExecute()) {
-            Log.e(TAG, "Ash executable missing: \${chrome.absolutePath}")
+            Log.e(TAG, "Ash executable missing: ${chrome.absolutePath}")
             return false
         }
 
@@ -119,7 +119,7 @@ ash_session = r'''    /** Start the original ChromiumOS Ash shell inside the nat
                     <busconfig>
                       <type>session</type>
                       <keep_umask/>
-                      <listen>unix:path=\${dbusSocket.absolutePath}</listen>
+                      <listen>unix:path=${dbusSocket.absolutePath}</listen>
                       <auth>EXTERNAL</auth>
                       <policy context="default">
                         <allow send_destination="*" eavesdrop="true"/>
@@ -131,7 +131,7 @@ ash_session = r'''    /** Start the original ChromiumOS Ash shell inside the nat
                 )
                 val bus = ProcessBuilder(
                     dbusBin.absolutePath,
-                    "--config-file=\${dbusConfig.absolutePath}",
+                    "--config-file=${dbusConfig.absolutePath}",
                     "--nofork",
                     "--nopidfile",
                 )
@@ -180,8 +180,8 @@ ash_session = r'''    /** Start the original ChromiumOS Ash shell inside the nat
             "--enable-features=UseOzonePlatform",
             "--no-first-run",
             "--no-default-browser-check",
-            "--user-data-dir=\${profile.absolutePath}",
-            "--ash-host-window-bounds=0+0-\${width}x\${height}",
+            "--user-data-dir=${profile.absolutePath}",
+            "--ash-host-window-bounds=0+0-${width}x${height}",
             "--use-system-clipboard",
             "--ash-debug-shortcuts",
             "--disable-dev-shm-usage",
@@ -199,7 +199,7 @@ ash_session = r'''    /** Start the original ChromiumOS Ash shell inside the nat
                     builder.environment()["DISPLAY"] = ":0"
                     builder.environment()["XDG_RUNTIME_DIR"] = tmpDir.absolutePath
                     builder.environment()["DBUS_SESSION_BUS_ADDRESS"] =
-                        "unix:path=\${dbusSocket.absolutePath}"
+                        "unix:path=${dbusSocket.absolutePath}"
                 }
                 .start()
             sessionProcess = process
@@ -210,7 +210,7 @@ ash_session = r'''    /** Start the original ChromiumOS Ash shell inside the nat
                     }
                 }
             }.start()
-            Log.i(TAG, "Started original ChromeOS Ash process pid=\${process.pid()}")
+            Log.i(TAG, "Started original ChromeOS Ash process pid=${process.pid()}")
             true
         } catch (error: Exception) {
             Log.e(TAG, "Could not start ChromiumOS Ash", error)
